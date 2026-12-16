@@ -1,0 +1,19 @@
+{
+  "normals": "NOAA NCEI U.S. Climate Normals 1991-2020, annual/seasonal, by station, v1.0.1 (archive dated 2023-04-04)",
+  "normalsUrl": "https://www.ncei.noaa.gov/data/normals-annualseasonal/1991-2020/",
+  "normalsFile": "us-climate-normals_1991-2020_v1.0.1_annualseasonal_multivariate_by-station_c20230404.tar.gz",
+  "census": "US Census Bureau 2024 Gazetteer (ZCTAs and places) and Vintage 2024 city and town population estimates",
+  "censusUrl": "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
+  "downloaded": "2026-12-17",
+  "counts": {
+    "stationFiles": 15616,
+    "stations": 6814,
+    "normal": 6536,
+    "rare": 113,
+    "yearround": 165,
+    "zips": 33642,
+    "zipsOver40km": 321,
+    "zipsNoStation": 74,
+    "cities": 1170
+  }
+}
