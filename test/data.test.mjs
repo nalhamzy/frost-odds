@@ -54,17 +54,42 @@ test('every station is usable, in the 50 states or DC, with S or R completeness'
   }
 });
 
-test('every ZIP points at a station, at the distance it claims', () => {
+test('every ZIP points at a station, at the distance it claims; big or far ZIPs offer a choice', () => {
   const entries = Object.entries(zips);
   assert.ok(entries.length > 33000, `only ${entries.length} ZIPs`);
-  for (const [zip, [id, dist, area]] of entries) {
+  const slugs = new Set(cities.map((c) => c.slug));
+  for (const [zip, rec] of entries) {
     assert.match(zip, /^\d{5}$/);
     assert.ok(!/^00[6-9]/.test(zip), `territory ZIP ${zip}`);
-    if (id === null) { assert.ok(dist > ZIP_MAX_KM, `${zip} has no station at ${dist} km`); continue; }
-    assert.ok(byId.has(id), `${zip} -> ${id}`);
-    assert.ok(dist >= 0 && dist <= ZIP_MAX_KM, `${zip} ${dist} km`);
-    if (area !== undefined) assert.ok(area >= 300, `${zip} area flag ${area}`);
+    if (Array.isArray(rec)) {
+      const [id, dist] = rec;
+      assert.ok(dist <= 40, `${zip}: a plain answer ${dist} km from its station`);
+      assert.ok(byId.has(id), `${zip} -> ${id}`);
+      continue;
+    }
+    assert.ok(rec.area > 300 || rec.km > 40, `${zip} flagged without reason`);
+    if (rec.id) assert.ok(byId.has(rec.id) && rec.km <= ZIP_MAX_KM, zip);
+    else assert.ok(rec.km > ZIP_MAX_KM, zip);
+    assert.ok(rec.places.length <= 5 && rec.cities.length <= 4, zip);
+    for (const [name, id, k] of rec.places) assert.ok(name && byId.has(id) && k <= ZIP_MAX_KM, `${zip} place ${name}`);
+    assert.equal(new Set(rec.places.map((p) => p[1])).size, rec.places.length, `${zip} repeats a station`);
+    for (const [slug, k] of rec.cities) assert.ok(slugs.has(slug) && k <= 100, `${zip} city ${slug}`);
   }
+});
+
+test('ZIP 99701 (Fairbanks): no single answer; Fairbanks comes first with a Fairbanks-area station', () => {
+  const z = zips['99701'];
+  assert.ok(!Array.isArray(z), 'should be a choice');
+  assert.equal(z.places[0][0], 'Fairbanks');
+  const st = byId.get(z.places[0][1]);
+  assert.ok(km(64.8365, -147.6517, st.lat, st.lon) < 15, `${st.name} is not near Fairbanks`);
+  assert.equal(st.status, 'normal');
+  assert.ok(z.places.some(([n]) => n === 'Wiseman'), 'the far north part of the ZIP is still offered');
+});
+
+test('small ZIPs near a station keep one answer (80202 Denver, 90210 Beverly Hills)', () => {
+  assert.ok(Array.isArray(zips['80202']) && zips['80202'][1] <= 40);
+  assert.ok(Array.isArray(zips['90210']) && byId.get(zips['90210'][0]).status === 'rare');
 });
 
 test('city pages: within the distance limit, one page per station, no year-round stations', () => {

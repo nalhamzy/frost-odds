@@ -1,7 +1,7 @@
 // ZIP lookup. Loads /data/zip/<first 3 digits>.json and renders the same report the city pages use.
 // The full ZIP stays in the browser (kept after "#" in the address so it can be bookmarked).
 import * as F from './shared/frost.js';
-import { esc, report } from './shared/render.js';
+import { esc, report, zipChoices } from './shared/render.js';
 
 const tool = document.querySelector('[data-tool="zip"]');
 if (tool) {
@@ -12,6 +12,7 @@ if (tool) {
   const cache = new Map();
 
   const say = (html) => { out.innerHTML = html; };
+  const cityLink = (st) => (st.page ? `<p>Full page for this station: <a href="${esc(st.page)}">${esc(st.pageName)} frost dates</a>.</p>` : '');
 
   async function shard(prefix) {
     if (!cache.has(prefix)) {
@@ -38,14 +39,24 @@ if (tool) {
       say(`<p class="warn">ZIP ${esc(zip)} is not in our list. We cover the ZIP code areas the Census Bureau maps in the 50 states and DC; post-office-box and single-building ZIPs are not mapped. Try a nearby ZIP, or <a href="/frost-dates/">find your city</a>.</p>`);
       return;
     }
-    const [id, km, area] = rec;
-    if (!id) {
-      say(`<p class="warn">No NOAA weather station with usable frost records is within 100 km (62 mi) of ZIP ${esc(zip)}; the nearest is ${Math.round(km)} km away. We would rather show nothing than dates from that far. Ask your local Cooperative Extension office for local frost dates.</p>`);
-      return;
+    if (!Array.isArray(rec)) {
+      say(`<h2>Frost dates near ZIP ${esc(zip)}</h2>${zipChoices(zip, rec, sh.stations)}`);
+      const picked = out.querySelector('.picked');
+      out.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
+        out.querySelectorAll('.pick').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        const st = sh.stations[b.dataset.st];
+        picked.innerHTML = `<h3>${esc(b.textContent)}</h3>${countdown(st)}${report(st, { springYear, km: Number(b.dataset.km), label: b.dataset.label, h: 'h3' })}${cityLink(st)}`;
+        picked.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+    } else {
+      const [id, km] = rec;
+      if (!id) {
+        say(`<p class="warn">No NOAA weather station with usable frost records is within 100 km (62 mi) of ZIP ${esc(zip)}; the nearest is ${Math.round(km)} km away. We would rather show nothing than dates from that far. Your local Cooperative Extension office can give local frost dates.</p>`);
+        return;
+      }
+      const st = sh.stations[id];
+      say(`<h2>Frost dates for ZIP ${esc(zip)}</h2>${countdown(st)}${report(st, { springYear, km, label: `the center of ZIP ${zip}`, h: 'h3' })}${cityLink(st)}`);
     }
-    const st = sh.stations[id];
-    const cityLink = st.page ? `<p>Full page for this station: <a href="${esc(st.page)}">${esc(st.pageName)} frost dates</a>.</p>` : '';
-    say(`<h2>Frost dates for ZIP ${esc(zip)}</h2>${countdown(st)}${report(st, { springYear, km, label: `the center of ZIP ${zip}`, bigArea: area, h: 'h3' })}${cityLink}`);
     if (history.replaceState) history.replaceState(null, '', `#${zip}`);
   }
 

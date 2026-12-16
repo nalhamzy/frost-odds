@@ -9,6 +9,8 @@
 //   https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/
 //   sub-est2024.csv (city and town population estimates) from
 //   https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv
+//   tab20_zcta520_place20_natl.txt (2020 ZCTA-to-place relationship: which places touch each ZIP) from
+//   https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_place20_natl.txt
 //
 // Rules (see /how-we-get-the-dates/ on the site, keep the two in step):
 // - Only stations in the 50 states and DC.
@@ -117,25 +119,6 @@ const tsv = (file) => {
 };
 const index = makeIndex(stations);
 
-// ZIPs: every ZCTA in the 50 states + DC -> nearest kept station (any status), with distance.
-const BIG_ZIP_SQMI = 300;
-const zips = {};
-let zipCount = 0, zipFar = 0, zipNone = 0;
-for (const z of tsv('2024_Gaz_zcta_national.txt')) {
-  const zip = z.GEOID;
-  if (/^00[6-9]|^969|^96799/.test(zip)) continue; // Puerto Rico, Virgin Islands, Guam, N. Marianas, Am. Samoa
-  const n = pickStation(index, Number(z.INTPTLAT), Number(z.INTPTLONG));
-  if (!n) continue;
-  // Third value: land area in square miles, only for big ZIPs. A big ZIP's centre point can sit far from
-  // the town that uses it (ZCTA 99701, Fairbanks, has its Census centre point near Wiseman), so the page warns.
-  const area = Number(z.ALAND_SQMI);
-  // Farther than ZIP_MAX_KM: no station id (null), only the distance, so the lookup can say why.
-  const id = n.km > ZIP_MAX_KM ? null : n.item.id;
-  zips[zip] = area > BIG_ZIP_SQMI ? [id, Math.round(n.km * 10) / 10, Math.round(area)] : [id, Math.round(n.km * 10) / 10];
-  zipCount++; if (n.km > 40) zipFar++; if (!id) zipNone++;
-}
-console.log(`ZIPs: ${zipCount} mapped, ${zipFar} more than 40 km from their station, ${zipNone} with no station within ${ZIP_MAX_KM} km`);
-
 // Cities: incorporated places from the population estimates, joined to the place gazetteer for coordinates.
 const gazPlace = new Map(tsv('2024_Gaz_place_national.txt').map((p) => [p.GEOID, p]));
 const popLines = fs.readFileSync(path.join(census, 'sub-est2024.csv'), 'latin1').split(/\r?\n/).filter(Boolean);
@@ -155,6 +138,7 @@ const NAME_FIX = {
 };
 const SUFFIX = /\s(city|town|village|borough|municipality|township|CDP|city and borough|charter township|plantation|corporation|consolidated government \(balance\)|metro government \(balance\)|unified government \(balance\)|\(balance\))$/i;
 const places = [];
+const popByGeo = new Map();
 const seenGeo = new Set();
 for (const l of popLines.slice(1)) {
   const c = parseCsvLine(l); const r = Object.fromEntries(ph.map((h, i) => [h, c[i]]));
@@ -166,6 +150,7 @@ for (const l of popLines.slice(1)) {
   // Massachusetts towns that are cities in law carry "Town" in the Census name ("Amherst Town city"); people say "Amherst".
   const name = NAME_FIX[r.NAME] || r.NAME.replace(SUFFIX, '').replace(/\s\(balance\)$/, '').replace(/ Town$/, '');
   places.push({ name, st: g.USPS, pop: Number(r.POPESTIMATE2024), lat: Number(g.INTPTLAT), lon: Number(g.INTPTLONG) });
+  popByGeo.set(geoid, Number(r.POPESTIMATE2024));
 }
 places.sort((a, b) => b.pop - a.pop);
 
@@ -186,6 +171,60 @@ for (const p of places) {
 }
 console.log(`cities: ${cities.length} pages from places with ${MIN_POP}+ people (${tooFar} had no station within ${CITY_MAX_KM} km, ${yearRound} sit by a year-round-frost station)`);
 
+// ---------- ZIPs: every ZCTA in the 50 states + DC.
+// Plain ZIPs:   [stationId, km]  (the station picked for the ZIP's Census center point)
+// Flagged ZIPs: { area, km, id, places, cities } when the ZIP covers more than BIG_ZIP_SQMI square miles
+//   or its center is more than FAR_KM from a station. One station cannot speak for such a ZIP (ZCTA 99701,
+//   Fairbanks, has its Census center point near Wiseman, 270 km north), so the lookup lets the user pick:
+//   places    [[name, stationId, km from place to station]] for Census places inside or touching the ZIP
+//             (Census 2020 ZCTA-to-place relationship file), biggest first, one per station
+//   cities    [[city slug, km from the ZIP center]] nearest city pages within 100 km of the center
+//   id/km     the center's own station (id null past ZIP_MAX_KM)
+const BIG_ZIP_SQMI = 300;
+const FAR_KM = 40;
+const r1 = (x) => Math.round(x * 10) / 10;
+const relPath = path.join(census, 'tab20_zcta520_place20_natl.txt');
+const zipPlaces = new Map(); // zip -> [{geoid, name, part}]
+for (const l of fs.readFileSync(relPath, 'utf8').replace(/^﻿/, '').split(/\r?\n/).slice(1)) {
+  const c = l.split('|');
+  if (!c[1] || !c[9]) continue;
+  if (!zipPlaces.has(c[1])) zipPlaces.set(c[1], []);
+  zipPlaces.get(c[1]).push({ geoid: c[9], name: c[10], part: Number(c[16]) || 0 });
+}
+const PLACE_SUFFIX = /\s(city|town|village|borough|municipality|CDP|city and borough|zona urbana|comunidad)$/;
+const cityIndex = makeIndex(cities);
+const zips = {};
+let zipCount = 0, zipFar = 0, zipNone = 0, zipFlagged = 0;
+for (const z of tsv('2024_Gaz_zcta_national.txt')) {
+  const zip = z.GEOID;
+  if (/^00[6-9]|^969|^96799/.test(zip)) continue; // Puerto Rico, Virgin Islands, Guam, N. Marianas, Am. Samoa
+  const lat = Number(z.INTPTLAT), lon = Number(z.INTPTLONG);
+  const n = pickStation(index, lat, lon);
+  if (!n) continue;
+  zipCount++;
+  const area = Math.round(Number(z.ALAND_SQMI)); // whole square miles, so the stored value and the rule agree
+  const id = n.km > ZIP_MAX_KM ? null : n.item.id;
+  if (n.km > FAR_KM) zipFar++;
+  if (!id) zipNone++;
+  if (area <= BIG_ZIP_SQMI && r1(n.km) <= FAR_KM) { zips[zip] = [id, r1(n.km)]; continue; } // rounded, as stored
+  zipFlagged++;
+  const inside = (zipPlaces.get(zip) || [])
+    .map((p) => ({ ...p, g: gazPlace.get(p.geoid), pop: popByGeo.get(p.geoid) || 0 }))
+    .filter((p) => p.g)
+    .sort((a, b) => b.pop - a.pop || b.part - a.part);
+  const choices = [], used = new Set();
+  for (const p of inside) {
+    const ps = pickStation(index, Number(p.g.INTPTLAT), Number(p.g.INTPTLONG));
+    if (!ps || ps.km > ZIP_MAX_KM || used.has(ps.item.id)) continue;
+    used.add(ps.item.id);
+    choices.push([NAME_FIX[p.name] || p.name.replace(PLACE_SUFFIX, ''), ps.item.id, r1(ps.km)]);
+    if (choices.length >= 5) break;
+  }
+  const near = cityIndex.within(lat, lon, 100).slice(0, 4).map((c) => [c.item.slug, r1(c.km)]);
+  zips[zip] = { area: Math.round(area), km: r1(n.km), id, places: choices, cities: near };
+}
+console.log(`ZIPs: ${zipCount} mapped, ${zipFar} centers more than ${FAR_KM} km from a station, ${zipNone} with none within ${ZIP_MAX_KM} km; ${zipFlagged} big or far ZIPs offer a choice of places instead of one answer`);
+
 fs.writeFileSync(new URL('stations.json', OUT), JSON.stringify({ stations }) + '\n');
 fs.writeFileSync(new URL('cities.json', OUT), JSON.stringify({ cities }) + '\n');
 fs.writeFileSync(new URL('zips.json', OUT), JSON.stringify(zips) + '\n');
@@ -196,5 +235,5 @@ fs.writeFileSync(new URL('source.json', OUT), JSON.stringify({
   census: 'US Census Bureau 2024 Gazetteer (ZCTAs and places) and Vintage 2024 city and town population estimates',
   censusUrl: 'https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html',
   downloaded: process.env.DOWNLOADED || new Date().toISOString().slice(0, 10),
-  counts: { stationFiles: files.length, stations: stations.length, ...byStatus, zips: zipCount, zipsOver40km: zipFar, zipsNoStation: zipNone, cities: cities.length },
+  counts: { stationFiles: files.length, stations: stations.length, ...byStatus, zips: zipCount, zipsOver40km: zipFar, zipsNoStation: zipNone, zipsChoice: zipFlagged, cities: cities.length },
 }, null, 2) + '\n');

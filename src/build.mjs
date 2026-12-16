@@ -81,17 +81,22 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
 
   // ZIP lookup data: one small file per 3-digit ZIP prefix, carrying its stations.
   const shards = new Map();
+  const stationFor = (id) => {
+    const st = d.byId.get(id);
+    if (!st || F.kind(st) === 'none') throw new Error(`station ${id} unusable`);
+    const c = d.pageOf.get(st.id);
+    return c ? { ...st, page: c.path, pageName: `${c.name}, ${c.st}` } : st;
+  };
   for (const [zip, rec] of Object.entries(d.zips)) {
     const k = zip.slice(0, 3);
     if (!shards.has(k)) shards.set(k, { stations: {}, zips: {} });
     const sh = shards.get(k);
-    sh.zips[zip] = rec;
-    if (rec[0] && !sh.stations[rec[0]]) {
-      const st = d.byId.get(rec[0]);
-      if (!st || F.kind(st) === 'none') throw new Error(`ZIP ${zip}: station ${rec[0]} unusable`);
-      const c = d.pageOf.get(st.id);
-      sh.stations[rec[0]] = c ? { ...st, page: c.path, pageName: `${c.name}, ${c.st}` } : st;
-    }
+    const add = (id) => { if (id && !sh.stations[id]) sh.stations[id] = stationFor(id); };
+    if (Array.isArray(rec)) { sh.zips[zip] = rec; add(rec[0]); continue; }
+    // Big or far ZIP: a choice of places. City slugs become page paths.
+    const cities = rec.cities.map(([slug, km]) => d.cityBySlug.get(slug)).map((c, i) => (c ? [c.path, `${c.name}, ${c.st}`, rec.cities[i][1]] : null)).filter(Boolean);
+    sh.zips[zip] = { ...rec, cities };
+    add(rec.id); for (const [, id] of rec.places) add(id);
   }
   for (const [k, sh] of shards) write(`data/zip/${k}.json`, JSON.stringify(sh));
 

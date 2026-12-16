@@ -23,7 +23,6 @@ export function stationLine(st, o = {}) {
 export function cautions(st, o = {}) {
   const out = [];
   if (Number.isFinite(o.km) && o.km > FAR_KM) out.push(`This station is ${kmMi(o.km)} away, so its dates may not fit you well. Height, valleys and nearby water all shift frost dates.`);
-  if (o.bigArea) out.push(`This ZIP code covers about ${Math.round(o.bigArea).toLocaleString('en-US')} square miles, and the station was matched to the ZIP's center point. If you live far from that center, a nearby city page may fit better.`);
   return out.map((t) => `<p class="warn">${t}</p>`).join('');
 }
 
@@ -94,11 +93,37 @@ ${calTable(safe, springYear)}</details>
 <p class="cap">Sow outdoors by soil temperature, not by date: ${soil}. Source for every timing: <a href="${SOURCE.url}" rel="noopener">${esc(SOURCE.name)}</a>. Weeks are rounded to whole days from the frost date; a seed packet's own timing wins where it differs.</p>`;
 }
 
-/** Everything for one station. o: { springYear, km, label, bigArea, h } */
+/** Everything for one station. o: { springYear, km, label, h } */
 export function report(st, o) {
   return `${answer(st, o.springYear)}
 ${cautions(st, o)}
 <p class="src">${stationLine(st, o)}</p>
 ${F.hasDates(st) ? `<${o.h || 'h2'}>Frost odds at a glance</${o.h || 'h2'}>${oddsTable(st)}` : ''}
 ${seedCalendar(st, o.springYear, o.h || 'h2')}`;
+}
+
+/**
+ * A ZIP that is too big, or too far from a station, for one answer. rec is the flagged record from
+ * data/zips.json: { area, km, id, places: [[name, stationId, km]], cities: [[path, name, km]] }
+ * (cities resolved to paths by the build). stations: id -> station record. Returns HTML with one
+ * button per choice (data-st, data-km, data-label); the page script shows the report for the one picked.
+ */
+export function zipChoices(zip, rec, stations) {
+  const why = [];
+  if (rec.area > 300) why.push(`covers about ${Math.round(rec.area).toLocaleString('en-US')} square miles`);
+  if (rec.km > FAR_KM) why.push(`has its center point ${kmMi(rec.km)} from the nearest NOAA station with frost records`);
+  const btn = (stId, k, label, text) => `<button type="button" class="pick" data-st="${esc(stId)}" data-km="${k}" data-label="${esc(label)}">${text}</button>`;
+  const items = rec.places.filter(([, id]) => stations[id]).map(([name, id, k]) => {
+    const st = stations[id];
+    return `<li>${btn(id, k, `${name} town center`, esc(name))} <small>station ${esc(st.name)}, ${kmMi(k)} from ${esc(name)}</small></li>`;
+  });
+  if (rec.id && stations[rec.id]) {
+    items.push(`<li>${btn(rec.id, rec.km, `the center of ZIP ${zip}`, `The center of ZIP ${esc(zip)}`)} <small>station ${esc(stations[rec.id].name)}, ${kmMi(rec.km)} away</small></li>`);
+  }
+  const cities = rec.cities.length ? `<p class="small">City pages near the ZIP's center: ${rec.cities.map(([p, name, k]) => `<a href="${esc(p)}">${esc(name)}</a> (${kmMi(k)})`).join(', ')}.</p>` : '';
+  if (!items.length && !cities) {
+    return `<p class="warn">ZIP ${esc(zip)} ${why.join(' and ')}, and no NOAA station with usable frost records is within 100 km (62 mi) of it or of any town in it. We would rather show nothing than dates from that far. Your local Cooperative Extension office can give local frost dates.</p>`;
+  }
+  return `<p class="warn">ZIP ${esc(zip)} ${why.join(' and ')}, so one weather station cannot answer for all of it. Pick the place nearest you:</p>
+${items.length ? `<ul class="picks">${items.join('')}</ul>` : ''}${cities}<div class="picked" aria-live="polite"></div>`;
 }

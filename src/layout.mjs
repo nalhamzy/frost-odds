@@ -38,6 +38,8 @@ h1{font-size:29px;line-height:1.2;margin:10px 0 8px}h2{font-size:22px;line-heigh
 .warn{background:var(--warn);color:var(--warnfg);border-radius:10px;padding:10px 12px;font-size:15px;margin:12px 0}
 .src{font-size:14px;color:var(--mut)}
 code{word-break:break-all;font-size:.9em}
+.picks{list-style:none;padding:0;margin:8px 0}.picks li{padding:6px 0;border-bottom:1px solid var(--line)}.picks small{color:var(--mut);display:block}
+.pick{appearance:none;border:1px solid var(--acc);background:var(--card);color:var(--acc);border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px;text-align:left}.pick[aria-pressed=true]{background:var(--acc);color:#fff}
 .tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
 thead th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom}

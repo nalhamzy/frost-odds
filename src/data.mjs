@@ -22,7 +22,8 @@ export function loadData() {
     stations: stations.filter((s) => s.st === st),
   }));
   const stateOf = (st) => states.find((s) => s.st === st);
-  return { stations, byId, cities, pageOf, states, stateOf, zips: read('zips.json'), source: read('source.json') };
+  const cityBySlug = new Map(cities.map((c) => [c.slug, c]));
+  return { stations, byId, cities, cityBySlug, pageOf, states, stateOf, zips: read('zips.json'), source: read('source.json') };
 }
 
 /** The n nearest other city pages. */

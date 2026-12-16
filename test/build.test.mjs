@@ -73,16 +73,29 @@ test('no two city pages carry the same frost data and title', () => {
   }
 });
 
-test('ZIP shards: every ZIP is in its file with its station', () => {
+test('ZIP shards: every ZIP is in its file with every station it can show', () => {
   let n = 0;
-  for (const [zip, [id]] of Object.entries(result.d.zips)) {
-    if (n++ % 97) continue; // sample about 350 ZIPs
+  for (const [zip, rec] of Object.entries(result.d.zips)) {
+    if (n++ % 47) continue; // sample about 700 ZIPs
     const sh = JSON.parse(read(`data/zip/${zip.slice(0, 3)}.json`));
-    assert.deepEqual(sh.zips[zip], result.d.zips[zip]);
-    if (id) assert.equal(sh.stations[id].id, id);
+    const got = sh.zips[zip];
+    if (Array.isArray(rec)) { assert.deepEqual(got, rec); assert.equal(sh.stations[rec[0]].id, rec[0]); continue; }
+    if (rec.id) assert.ok(sh.stations[rec.id], zip);
+    for (const [, id] of rec.places) assert.ok(sh.stations[id], `${zip} ${id}`);
+    for (const [p] of got.cities) assert.ok(fs.existsSync(path.join(out, p, 'index.html')), `${zip} ${p}`);
   }
-  const sh = JSON.parse(read('data/zip/802.json'));
-  assert.ok(sh.zips['80202']);
+  assert.ok(Array.isArray(JSON.parse(read('data/zip/802.json')).zips['80202']));
+});
+
+test('99701 renders a choice list led by Fairbanks, not one station\'s dates', async () => {
+  const { zipChoices } = await import('../src/shared/render.js');
+  const sh = JSON.parse(read('data/zip/997.json'));
+  const h = zipChoices('99701', sh.zips['99701'], sh.stations);
+  assert.ok(h.includes('square miles'));
+  assert.ok(h.indexOf('>Fairbanks<') > 0 && h.indexOf('>Fairbanks<') < h.indexOf('>Wiseman<'));
+  assert.ok(!h.includes('Frost is possible in any month'), 'no single answer before a pick');
+  const none = zipChoices('99546', JSON.parse(read('data/zip/995.json')).zips['99546'], {});
+  assert.ok(none.includes('would rather show nothing'));
 });
 
 test('the browser loads the same frost maths the build uses', () => {
