@@ -1,0 +1,14 @@
+{
+  "name": "frost-odds",
+  "private": true,
+  "type": "module",
+  "description": "Frost Odds: US frost dates by ZIP and city with NOAA 1991-2020 probabilities, plus a seed-starting calendar. Static site, no dependencies.",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test",
+    "serve": "node tools/serve.mjs",
+    "indexnow": "node tools/indexnow.mjs --all",
+    "import": "node tools/import-data.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
