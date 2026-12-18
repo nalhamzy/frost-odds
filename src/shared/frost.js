@@ -95,9 +95,32 @@ export const hasDates = (st) => ['occasional', 'most', 'every'].includes(kind(st
 export function chanceText(pct) {
   if (!Number.isFinite(pct)) return '';
   if (pct >= 99.5) return 'every year';
+  if (pct >= 95) return 'in almost every year';
   if (pct < 0.5) return 'in fewer than 1 of every 100 years';
   if (pct < 10) return `in about ${Math.round(pct)} of every 100 years`;
   return `in about ${Math.round(pct / 10)} of every 10 years`;
+}
+
+/** "Last spring frost", or "Last frost of winter" where the median falls in December to February. */
+export const lastLabel = (d) => ([11, 0, 1].includes(d.getUTCMonth()) ? 'Last frost of winter' : 'Last spring frost');
+/** "First fall frost", or "First frost of winter" where the median falls after December 20. */
+export const firstLabel = (d) => (d.getUTCMonth() <= 1 || (d.getUTCMonth() === 11 && d.getUTCDate() > 20) ? 'First frost of winter' : 'First fall frost');
+
+/** Mother's Day (second Sunday in May) as a UTC Date. */
+export function mothersDay(year) {
+  const first = new Date(Date.UTC(year, 4, 1)).getUTCDay();
+  return new Date(Date.UTC(year, 4, 1 + ((7 - first) % 7) + 7));
+}
+
+/**
+ * How likely a 32F night still is after `date`, as far as the three published dates allow (no interpolation):
+ * 'under1' = 1 year in 10 or fewer, '1to5', '5to9', 'over9'.
+ */
+export function chanceAfter(st, date, springYear) {
+  const fd = frostDates(st, springYear);
+  if (!fd) return null;
+  const t = date.getTime(), [p10, p50, p90] = fd.last.map((x) => x.getTime());
+  return t >= p10 ? 'under1' : t >= p50 ? '1to5' : t >= p90 ? '5to9' : 'over9';
 }
 
 /** Spring and fall dates for one cold season, as Dates. Null if the station has no dates. */

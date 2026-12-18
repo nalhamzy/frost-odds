@@ -6,8 +6,9 @@ import { CROPS, SOURCE } from './crops.js';
 export const FAR_KM = 40;
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const kmMi = (k) => `${k < 10 ? k.toFixed(1) : Math.round(k)} km (${(k * 0.621371) < 10 ? (k * 0.621371).toFixed(1) : Math.round(k * 0.621371)} mi)`;
-const ft = (m) => Math.round(m * 3.28084).toLocaleString('en-US');
+/** Miles first: the readers are in the US. */
+export const kmMi = (k) => { const r = (x) => (x < 10 ? x.toFixed(1) : String(Math.round(x))); return `${r(k * 0.621371)} mi (${r(k)} km)`; };
+export const ft = (m) => Math.round(m * 3.28084).toLocaleString('en-US');
 
 /** A date in the calendar: "Mar 3", or "Nov 18, 2026" when it falls outside the calendar's spring year. */
 const fmtIn = (d, year) => (d.getUTCFullYear() === year ? F.fmt(d) : `${F.fmt(d)}, ${d.getUTCFullYear()}`);
@@ -38,11 +39,18 @@ export function answer(st, springYear) {
   const fd = F.frostDates(st, springYear);
   if (!fd) return '';
   const [l10, l50, l90] = fd.last, [f10, f50, f90] = fd.first;
+  if (k === 'occasional') {
+    return `<div class="answer"><p class="big">Most years, no frost here.</p><p class="sub">A 32°F night happened ${F.chanceText(st.occ32)} (NOAA, ${F.PERIOD}). In the years that had one:</p><ul class="kv">
+<li><span>First frost</span><b>${F.fmtLong(f50)}</b><small>median of those years; 1 in 10 of them before ${F.fmtLong(f10)}</small></li>
+<li><span>Last frost</span><b>${F.fmtLong(l50)}</b><small>median of those years; 1 in 10 of them after ${F.fmtLong(l10)}</small></li>
+</ul></div>`;
+  }
   const cond = k === 'every' ? '' : `<p class="note"><b>Not every year has a frost here.</b> A 32°F night happened ${F.chanceText(st.occ32)}. The dates describe the years that had one.</p>`;
-  const season = fd.season ? `<li><span>Growing season</span><b>${fd.season[1]} days</b><small>in half of years; at least ${fd.season[2]} days in 9 years out of 10</small></li>` : '';
+  const days = (n) => (n >= 365 ? 'All year' : `${n} days`);
+  const season = fd.season ? `<li><span>Growing season</span><b>${days(fd.season[1])}</b><small>in half of years; at least ${fd.season[2]} days in 9 years out of 10</small></li>` : '';
   return `<div class="answer"><ul class="kv">
-<li><span>Last spring frost</span><b>${F.fmtLong(l50)}</b><small>typical (median) date. 1 year in 10 it comes after ${F.fmtLong(l10)}; 1 in 10 before ${F.fmtLong(l90)}</small></li>
-<li><span>First fall frost</span><b>${F.fmtLong(f50)}</b><small>typical (median) date. 1 year in 10 it comes before ${F.fmtLong(f10)}; 1 in 10 after ${F.fmtLong(f90)}</small></li>
+<li><span>${F.lastLabel(l50)}</span><b>${F.fmtLong(l50)}</b><small>typical (median) date. 1 year in 10 it comes after ${F.fmtLong(l10)}; 1 in 10 before ${F.fmtLong(l90)}</small></li>
+<li><span>${F.firstLabel(f50)}</span><b>${F.fmtLong(f50)}</b><small>typical (median) date. 1 year in 10 it comes before ${F.fmtLong(f10)}; 1 in 10 after ${F.fmtLong(f90)}</small></li>
 ${season}</ul>${cond}</div>`;
 }
 
@@ -65,32 +73,48 @@ export function oddsTable(st) {
 <p class="cap">"Early year" means only 1 year in 10 has the event before that date; "late year" means only 1 year in 10 has it after. Temperatures are the night's low at screen height (about 5 ft). Frost can form on plants when the air there is a few degrees above 32°F, which is why the 36°F row is shown. <a href="/guides/frost-date-probabilities/">What the odds mean</a>.</p>`;
 }
 
-function calTable(rows, year) {
-  const body = rows.filter((r) => r.out).map((r) => {
+/** rows: calendar from the median date. safe: the same crops from the 10% date, or null for a one-plan table. */
+function calTable(rows, safe, year) {
+  const when = (r) => (r.crop.out[0] === 0 && r.crop.out[1] === 0 ? `From ${fmtIn(r.out[0], year)}` : spanIn(r.out, year));
+  const body = rows.map((r, i) => {
+    if (!r.out) return '';
     const how = r.crop.how === 'direct' ? 'Sow or plant outdoors' : r.crop.how === 'either' ? `Set out, or sow outdoors once soil is ${r.crop.soil}°F` : 'Set out';
-    const indoor = r.indoor ? spanIn(r.indoor, year) : '<span class="muted">sow outdoors</span>';
+    const indoor = r.indoor ? spanIn(r.indoor, year) : '<span class="muted">not needed</span>';
     const note = r.crop.note ? `<br><small>${esc(r.crop.note)}</small>` : '';
-    const when = r.crop.out[0] === 0 && r.crop.out[1] === 0 ? `From ${fmtIn(r.out[0], year)}` : spanIn(r.out, year);
-    return `<tr><th scope="row">${esc(r.crop.name)}${note}</th><td>${indoor}</td><td>${when}<br><small>${how}</small></td></tr>`;
+    return `<tr><th scope="row">${esc(r.crop.name)}${note}</th><td>${indoor}</td><td>${when(r)}<br><small>${how}</small></td>${safe ? `<td>${fmtIn(safe[i].out[0], year)}</td>` : ''}</tr>`;
   }).join('');
-  return `<div class="tw"><table class="cal"><thead><tr><th scope="col">Crop</th><th scope="col">Start seeds indoors</th><th scope="col">Plant outdoors</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="tw"><table class="cal"><thead><tr><th scope="col">Crop</th><th scope="col">Start seeds indoors</th><th scope="col">Plant outdoors</th>${safe ? '<th scope="col">Safer: outdoors from</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-/** Seed-starting calendar, counted from the median date, with a safer plan from the 10% date. */
+/** The first seeds to start: the crops whose indoor window opens first. */
+function firstJob(rows, year) {
+  const withIndoor = rows.filter((r) => r.indoor);
+  const t = Math.min(...withIndoor.map((r) => r.indoor[0].getTime()));
+  const names = withIndoor.filter((r) => r.indoor[0].getTime() === t).map((r) => esc(r.crop.name.toLowerCase()));
+  return `The first seeds to start indoors are ${names.join(' and ')}, from <b>${fmtIn(new Date(t), year)}</b>.`;
+}
+
+/** Seed-starting calendar, counted from the median date, with the safer dates from the 10% date beside it. */
 export function seedCalendar(st, springYear, h = 'h2') {
   if (!F.hasDates(st)) return '';
-  const k = F.kind(st);
-  const med = F.calendar(st, springYear, CROPS, 'p50');
-  const safe = F.calendar(st, springYear, CROPS, 'p10');
   const fd = F.frostDates(st, springYear);
+  const safe = F.calendar(st, springYear, CROPS, 'p10');
   const soil = CROPS.filter((c) => c.soilText).map((c) => `${esc(c.name.toLowerCase())} ${esc(c.soilText)}`).join('; ');
-  const warmNote = k === 'occasional' ? `<p class="warn">Most years here have no 32°F night at all, so this calendar is cautious. Your local Cooperative Extension office can give local planting dates for warm climates.</p>` : '';
+  const source = `Source for every timing: <a href="${SOURCE.url}" rel="noopener">${esc(SOURCE.name)}</a>. A seed packet's own timing wins where it differs.`;
+  if (F.kind(st) === 'occasional') {
+    // Frost in under half of years: a full calendar counted from a "typical" frost would be false precision.
+    const later = Math.max(1, Math.round(st.occ32 / 10));
+    return `<${h} id="calendar">Planting around frost, spring ${springYear}</${h}>
+<p>Frost nights here, when they come at all, fall mostly between <b>${F.fmtLong(fd.first[0])}</b> and <b>${F.fmtLong(fd.last[0])}</b>. Frost after ${F.fmtLong(fd.last[0])} came in about ${later} of every 100 years, so it is a careful date to count from for tender crops:</p>
+${calTable(safe.filter((r) => !r.crop.cool), null, springYear)}
+<p class="cap">Cool-season crops (lettuce, broccoli, kale, onions) stand light frost, so a frost night here rarely stops them. Your local Cooperative Extension office has warm-climate planting months. ${source}</p>`;
+  }
+  const med = F.calendar(st, springYear, CROPS, 'p50');
+  const shift = F.daysBetween(fd.last[1], fd.last[0]);
   return `<${h} id="calendar">Seed-starting calendar for spring ${springYear}</${h}>
-<p>Counted from the typical last frost date, <b>${F.fmtYear(fd.last[1])}</b>. Frost-tolerant crops go out before it; tender crops go out after it. Dates are the timings in the ${esc(SOURCE.short)} planting chart applied to this station's frost date.</p>
-${warmNote}${calTable(med, springYear)}
-<details class="safer"><summary>Safer plan: count from ${F.fmtLong(fd.last[0])} (frost after it only 1 year in 10)</summary>
-${calTable(safe, springYear)}</details>
-<p class="cap">Sow outdoors by soil temperature, not by date: ${soil}. Source for every timing: <a href="${SOURCE.url}" rel="noopener">${esc(SOURCE.name)}</a>. Weeks are rounded to whole days from the frost date; a seed packet's own timing wins where it differs.</p>`;
+<p>Counted from the typical last frost date, <b>${F.fmtYear(fd.last[1])}</b>. ${firstJob(med, springYear)} The last column is the safer plan, counted from ${F.fmtLong(fd.last[0])} (frost comes after it only 1 year in 10): everything moves ${shift} days later, indoor sowing too.</p>
+${calTable(med, safe, springYear)}
+<p class="cap">Sow outdoors by soil temperature, not by date: ${soil}. ${source}</p>`;
 }
 
 /** Everything for one station. o: { springYear, km, label, h } */

@@ -23,7 +23,7 @@ The build refuses to finish if a title is over 60 characters, a description over
 | `/` | ZIP lookup (in the browser), why odds matter, big cities, guides, FAQ |
 | `/frost-dates/` | States hub with the ZIP lookup |
 | `/frost-dates/<state>/` | 51 state pages (50 + DC): every city with its typical last and first frost and season length, the state's earliest and latest station |
-| `/frost-dates/<state>/<city>/` | 1,170 city pages: answer box, station + ID + distance + years used, odds table (36/32/28°F), seed calendar from the median date and a safer one from the 10% date, FAQ with the page's own numbers, nearby cities. JSON-LD: Dataset, FAQPage, BreadcrumbList |
+| `/frost-dates/<state>/<city>/` | 1,170 city pages: answer box, station + ID + distance + years used, odds table (36/32/28°F), how frost varies around the city (other NOAA stations within 25 miles, with height and the difference in days; the city's place in its state), one seed calendar from the median date with the safer 10% date in its last column, a shorter "planting around frost" table where frost comes in under half of years, FAQ with the page's own numbers, nearby cities. JSON-LD: Dataset, FAQPage, BreadcrumbList |
 | `/guides/<slug>/` | 8 guides (`src/guides/*.mjs`), tables built from the station data |
 | `/how-we-get-the-dates/` | Source, rules, limits; Dataset JSON-LD |
 | `/about/`, `/privacy/` | Hand-written |
@@ -60,6 +60,10 @@ npm test
 ## Seed calendar
 
 `src/shared/crops.js`: 31 crops from the University of New Hampshire Cooperative Extension fact sheet "Growing Vegetables: When to Plant your Vegetable Garden" (Downing and Saunders, April 2016), https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet, read 2026-12-17. Indoor start window = first planting-out day minus the chart's seed-to-transplant weeks. Crops the chart times by soil temperature get no date. All date maths is in `src/shared/frost.js` and tested in `test/frost.test.mjs` (leap years, Feb 29, cold seasons that cross New Year, rare and year-round frost, missing data).
+
+## Sitemap dates
+
+`UPDATED` in `src/config.mjs` holds the lastmod for the home, state and city pages; guides use `updated` or `published`; the rest use `CHECKED`. Change a date by hand only when those pages' words or data change. It is never the build date.
 
 ## Settings (environment variables on the host)
 

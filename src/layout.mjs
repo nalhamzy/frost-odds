@@ -43,11 +43,9 @@ code{word-break:break-all;font-size:.9em}
 .tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
 thead th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom}
-td{white-space:nowrap}table.cal td{white-space:normal;min-width:7.5em}table.txt td{white-space:normal}
+td{white-space:nowrap}table.cal td{white-space:normal;min-width:5.2em}table.near th[scope=row]{min-width:8.5em}table.txt td{white-space:normal}
 td small,th small{color:var(--mut);font-weight:400}
 .cap{font-size:13px;color:var(--mut);margin:-2px 0 12px}
-details.safer{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
-details.safer summary{cursor:pointer;font-weight:600;color:var(--acc)}
 .list{padding-left:20px}.list li{margin:5px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;list-style:none}
 .grid a{display:block;height:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);text-decoration:none;color:var(--fg)}

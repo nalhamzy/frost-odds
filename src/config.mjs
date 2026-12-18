@@ -13,6 +13,12 @@ export const SITE = {
 /** Date the pages' text and the crop table were last checked against their sources. */
 export const CHECKED = '2026-12-17';
 
+/**
+ * Sitemap lastmod per page type: the day the words or data on those pages last really changed. Change by hand,
+ * never from the build date. Pages not listed use CHECKED; guides use their own `updated` or `published`.
+ */
+export const UPDATED = { home: '2026-12-18', states: '2026-12-18', cities: '2026-12-18' };
+
 export const INDEXNOW_KEY = 'a4d27e0c9b5f4e81b3c6d8f2e1a7c905';
 
 /**

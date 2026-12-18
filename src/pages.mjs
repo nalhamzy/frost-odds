@@ -1,11 +1,11 @@
 // Page builders: home (ZIP lookup), state hub, state pages, city pages, method, about, privacy, 404.
-import { CHECKED, SITE, SPRING_YEAR } from './config.mjs';
+import { CHECKED, SITE, SPRING_YEAR, UPDATED } from './config.mjs';
 import { cards, crumbLd, crumbs, esc, faqHtml, faqLd, page, slots } from './layout.mjs';
-import { nearbyCities } from './data.mjs';
+import { nearbyCities, stationsAround } from './data.mjs';
 import { CITY_MAX_KM, STATES, ZIP_MAX_KM } from './geo.mjs';
 import * as F from './shared/frost.js';
 import { CROPS, SOURCE } from './shared/crops.js';
-import { FAR_KM, report } from './shared/render.js';
+import { FAR_KM, answer, cautions, ft, kmMi, oddsTable, seedCalendar, stationLine } from './shared/render.js';
 
 const Y = SPRING_YEAR;
 const fitTitle = (...opts) => opts.find((t) => t.length <= 60) || opts[opts.length - 1];
@@ -23,69 +23,175 @@ function medians(st) {
   const k = F.kind(st);
   if (k === 'rare') return ['Rare', 'Rare', '—'];
   if (k === 'yearround') return ['Any month', 'Any month', '—'];
-  return [F.mdShort(st.lst32[1]), F.mdShort(st.fst32[1]), st.gsl32 ? `${st.gsl32[1]} days` : '—'];
+  if (k === 'occasional') return [`${F.mdShort(st.lst32[1])} <small>if any</small>`, `${F.mdShort(st.fst32[1])} <small>if any</small>`, 'Most years no frost'];
+  return [F.mdShort(st.lst32[1]), F.mdShort(st.fst32[1]), st.gsl32 ? (st.gsl32[1] >= 365 ? 'All year' : `${st.gsl32[1]} days`) : '—'];
 }
 
-function cityTable(cities) {
+/** homeSt: the page's own state; cities elsewhere (or all, on the home page) get their state after the name. */
+function cityTable(cities, homeSt) {
   return `<div class="tw"><table><thead><tr><th scope="col">City</th><th scope="col">Last frost<br><small>typical</small></th><th scope="col">First frost<br><small>typical</small></th><th scope="col">Growing season<br><small>half of years</small></th></tr></thead><tbody>${cities.map((c) => {
     const [l, f, g] = medians(c.stationRec);
-    return `<tr><th scope="row"><a href="${c.path}">${esc(c.name)}</a></th><td>${l}</td><td>${f}</td><td>${g}</td></tr>`;
+    return `<tr><th scope="row"><a href="${c.path}">${esc(c.name)}${c.st === homeSt ? '' : `, ${c.st}`}</a></th><td>${l}</td><td>${f}</td><td>${g}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 
 // ---------------------------------------------------------------- city pages
+const seasonIdx = (md) => F.springDate(md, 2027).getTime() / 86400000;
+const last50 = (st) => seasonIdx(st.lst32[1]);
+
+/**
+ * What the weather stations around the city show: a table of other NOAA stations within 40 km, how far
+ * apart their typical dates are, and where the city stands in its state. All from data/stations.json.
+ */
+function aroundSection(c, d) {
+  const st = c.stationRec, k = F.kind(st);
+  const all = stationsAround(c, d).filter((x) => F.kind(x.st) !== 'yearround');
+  const dated = all.filter((x) => F.kind(x.st) === 'every' || (k === 'most' && F.kind(x.st) === 'most'));
+  const byDate = [...dated].sort((a, b) => last50(a.st) - last50(b.st));
+  const pick = new Map();
+  for (const x of [byDate[0], byDate[byDate.length - 1], ...all]) if (x && pick.size < 6) pick.set(x.st.id, x);
+  const rows = [...pick.values()].sort((a, b) => a.km - b.km);
+  const name = esc(c.name);
+  const bits = [];
+  if (k === 'every' || k === 'most') {
+    const group = [{ st, km: c.km }, ...dated].sort((a, b) => last50(a.st) - last50(b.st));
+    const a = group[0], z = group[group.length - 1], gap = last50(z.st) - last50(a.st);
+    if (group.length >= 2) {
+      const spot = (x) => `${esc(x.st.name)} (${ft(x.st.elev)} ft)`;
+      const up = Math.round((z.st.elev - a.st.elev) * 3.28084);
+      const why = up >= 500 ? ` The later station sits ${up.toLocaleString('en-US')} ft higher.` : up <= -500 ? ` The later station is ${Math.abs(up).toLocaleString('en-US')} ft lower, a sign of cold air settling in low ground.` : '';
+      bits.push(gap >= 4
+        ? `Within 25 miles (40 km) of ${name}, the typical last frost runs from <b>${F.mdLong(a.st.lst32[1])}</b> at ${spot(a)} to <b>${F.mdLong(z.st.lst32[1])}</b> at ${spot(z)}: ${gap} days apart.${why}`
+        : `The ${group.length} NOAA stations within 25 miles (40 km) of ${name} agree closely: their typical last frosts are all within ${Math.max(1, gap)} day${gap > 1 ? 's' : ''} of each other.`);
+    }
+    const peers = k !== 'every' ? [] : d.stateOf(c.st).cities.filter((x) => F.kind(x.stationRec) === 'every');
+    if (peers.length >= 5) {
+      const earlier = peers.filter((x) => last50(x.stationRec) < last50(st)).length;
+      const later = peers.filter((x) => last50(x.stationRec) > last50(st)).length;
+      bits.push(earlier === 0 || later === 0
+        ? `No other ${esc(c.stateName)} city on this site has ${earlier === 0 ? 'an earlier' : 'a later'} typical last frost.`
+        : `Of the other ${peers.length - 1} ${esc(c.stateName)} cities here with frost every year, ${earlier} ${earlier === 1 ? 'has' : 'have'} an earlier typical last frost than ${name} and ${later} ${later === 1 ? 'has' : 'have'} a later one.`);
+    }
+  }
+  if (k !== 'every') {
+    if (k === 'rare' && all.length && all.every((x) => F.kind(x.st) === 'rare')) {
+      return `<h2>How frost varies around ${name}</h2>\n<p>It does not: none of the ${all.length} other NOAA stations within 25 miles (40 km) of ${name} has frost often enough for NOAA to publish dates either. The highest of them sits at ${ft(Math.max(...all.map((x) => x.st.elev)))} ft.</p>`;
+    }
+    const byOcc = [...all].sort((a, b) => b.st.occ32 - a.st.occ32), worst = byOcc[0], mild = byOcc[byOcc.length - 1];
+    const at = (x) => `at ${esc(x.st.name)} (${ft(x.st.elev)} ft, ${kmMi(x.km)} from the city center) it happened ${F.chanceText(x.st.occ32)}`;
+    const more = worst && worst.st.occ32 >= st.occ32 + 20, less = mild && mild.st.occ32 <= st.occ32 - 20;
+    if (more || less) bits.push(`Frost is patchy here. At the station used for this page a 32°F night happened ${F.chanceText(st.occ32)}; ${[more ? at(worst) : '', less ? at(mild) : ''].filter(Boolean).join(', and ')}.`);
+    else if (worst && k !== 'most') bits.push(`The other NOAA stations within 25 miles (40 km) of ${name} have frost about as often as this one.`);
+  }
+  if (!bits.length && !rows.length) return '';
+  const showOcc = k !== 'every';
+  const table = rows.length ? `<div class="tw"><table class="near"><thead><tr><th scope="col">Station</th><th scope="col">Height</th>${showOcc ? '<th scope="col">Years with<br>32°F</th>' : ''}<th scope="col">Last frost<br><small>typical</small></th><th scope="col">First frost<br><small>typical</small></th></tr></thead><tbody>${rows.map(({ st: s, km: far }) => {
+    const [l, f] = medians(s);
+    const diff = k === 'every' && F.kind(s) === 'every' ? last50(s) - last50(st) : null;
+    const note = diff == null ? '' : `<br><small>${diff === 0 ? 'same day' : `${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} ${diff > 0 ? 'later' : 'earlier'}`}</small>`;
+    return `<tr><th scope="row">${esc(s.name)}<br><small>${kmMi(far)} away</small></th><td>${ft(s.elev)} ft</td>${showOcc ? `<td>${s.occ32 >= 99.5 ? 'all' : `${Math.round(s.occ32)}%`}</td>` : ''}<td>${l}${note}</td><td>${f}</td></tr>`;
+  }).join('')}</tbody></table></div>
+<p class="cap">Other NOAA stations within 25 miles (40 km) of the city center, 1991–2020${all.length > rows.length ? ` (${rows.length} of ${all.length})` : ''}. If your garden is closer to one of these in place and height, use its date.</p>` : '';
+  return `<h2>How frost varies around ${name}</h2>
+${bits.length ? `<p>${bits.join(' ')}</p>` : ''}
+${table}`;
+}
+
+const MOTHERS_DAY = F.mothersDay(Y);
+/** "Is it safe by Mother's Day?", only where that is a real question (the late-year date is April 10 or after). */
+function mothersDayFaq(c, st, fd) {
+  if (F.kind(st) !== 'every' || seasonIdx(st.lst32[0]) < seasonIdx('04-10')) return [];
+  const a = {
+    under1: `In most years, yes. By then a 32°F night still comes in 1 year in 10 or fewer (the 1-in-10 date is ${F.fmtLong(fd.last[0])}). Nights in the 30s can still hurt peppers and basil, so check the forecast.`,
+    '1to5': `It is a gamble. Half of years have had their last frost by ${F.fmtLong(fd.last[1])}, but the 1-in-10 late date is ${F.fmtLong(fd.last[0])}, after Mother's Day. Have covers ready, or wait.`,
+    '5to9': `No. In more than half of years ${c.name} still has a 32°F night after that date; the typical last frost is ${F.fmtLong(fd.last[1])}.`,
+    over9: `No. In at least 9 years out of 10 there is another 32°F night after that date; the typical last frost is ${F.fmtLong(fd.last[1])}.`,
+  }[F.chanceAfter(st, MOTHERS_DAY, Y)];
+  return [[`Can I plant tomatoes by Mother's Day in ${c.name}?`, `Mother's Day ${Y} is ${F.fmtLong(MOTHERS_DAY)}. ${esc(a)}`]];
+}
+
 export function cityPage(c, d) {
   const st = c.stationRec, k = F.kind(st);
   const place = `${c.name}, ${c.st}`;
   const fd = F.frostDates(st, Y);
-  let title, description, lead;
-  if (fd) {
+  const far = kmMi(c.km);
+  let title, description, lead, h1;
+  if (fd && k !== 'occasional') {
+    h1 = `Frost dates for ${esc(place)}`;
     title = fitTitle(`${place} Last Frost Date ${Y} + Seed Calendar`, `${place} Last Frost Date ${Y}`, `${place} Frost Dates`);
     description = fitDesc(
-      `Typical last frost in ${place}: ${F.fmtLong(fd.last[1])} (1 year in 10 after ${F.fmtLong(fd.last[0])}). First fall frost ${F.fmtLong(fd.first[1])}. NOAA odds and a ${Y} seed calendar.`,
+      `Typical last frost in ${place}: ${F.fmtLong(fd.last[1])} (1 year in 10 after ${F.fmtLong(fd.last[0])}). First frost ${F.fmtLong(fd.first[1])}. NOAA odds and a ${Y} seed calendar.`,
       `Last frost in ${place}: ${F.fmtLong(fd.last[1])}, 1 year in 10 after ${F.fmtLong(fd.last[0])}. First frost ${F.fmtLong(fd.first[1])}. NOAA 1991–2020 data.`,
       `${place} frost dates from NOAA 1991–2020 data: last frost ${F.fmtLong(fd.last[1])}, first frost ${F.fmtLong(fd.first[1])}.`,
     );
+    const slip = F.daysBetween(fd.last[1], fd.last[0]);
     lead = k === 'every'
-      ? `The typical last spring frost in ${esc(c.name)} is <b>${F.fmtLong(fd.last[1])}</b>, and the first fall frost <b>${F.fmtLong(fd.first[1])}</b>. Below are the odds on either side of those dates and a seed-starting calendar for spring ${Y}.`
-      : `Frost does not come every year in ${esc(c.name)}: a 32°F night happened ${F.chanceText(st.occ32)}. In those years the typical last frost is <b>${F.fmtLong(fd.last[1])}</b> and the first <b>${F.fmtLong(fd.first[1])}</b>. The odds and a seed calendar for spring ${Y} are below.`;
+      ? `In half of years ${esc(c.name)} has had its last frost by <b>${F.fmtLong(fd.last[1])}</b>. In 1 year in 10 it drags on past ${F.fmtLong(fd.last[0])}, ${slip} days later. Fall frost typically arrives on <b>${F.fmtLong(fd.first[1])}</b>.`
+      : `${esc(c.name)} had a 32°F night ${F.chanceText(st.occ32)}, so ${st.occ32 >= 95 ? 'only a rare winter passes' : 'some winters pass'} without one. When there is frost, the last one typically comes on <b>${F.fmtLong(fd.last[1])}</b>; 1 time in 10 it comes after ${F.fmtLong(fd.last[0])}.`;
+  } else if (fd) {
+    h1 = `Frost in ${esc(place)}: most years none`;
+    title = fitTitle(`Does It Frost in ${place}? Last Frost Odds`, `Does It Frost in ${place}?`, `${place} Frost Odds`);
+    description = fitDesc(
+      `${place} gets a 32°F night ${F.chanceText(st.occ32)}, mostly between ${F.fmtLong(fd.first[0])} and ${F.fmtLong(fd.last[0])}. NOAA 1991–2020 odds and safe planting dates.`,
+      `${place}: 32°F ${F.chanceText(st.occ32)}, mostly ${F.fmt(fd.first[0])} to ${F.fmt(fd.last[0])}. NOAA 1991–2020 odds.`,
+    );
+    lead = `Most winters pass without a 32°F night in ${esc(c.name)}. When frost does come, it is mostly between ${F.fmtLong(fd.first[0])} and ${F.fmtLong(fd.last[0])}.`;
   } else {
+    h1 = `Frost in ${esc(place)}: rare`;
     title = fitTitle(`Does It Frost in ${place}? Frost Odds`, `${place} Frost Odds`);
     description = fitDesc(
       `Frost is rare in ${place}: 32°F happened ${F.chanceText(st.occ32)} at the nearest NOAA station (1991–2020). What that means for planting.`,
       `Frost is rare in ${place}: 32°F ${F.chanceText(st.occ32)} (NOAA 1991–2020 normals).`,
     );
-    lead = `Frost is rare in ${esc(c.name)}. Here is how rare, from NOAA's 1991–2020 records at the nearest station.`;
+    lead = `Here is how rare, from NOAA's 1991–2020 records at the nearest station, and what the stations around ${esc(c.name)} show.`;
   }
   const trail = [['/', 'Home'], ['/frost-dates/', 'Frost dates'], [`/frost-dates/${d.stateOf(c.st).slug}/`, c.stateName], [null, c.name]];
   const near = nearbyCities(c, d.cities, 6);
-  const tomato = fd ? F.calendar(st, Y, CROPS.filter((x) => x.name === 'Tomato'), 'p50')[0] : null;
-  const faq = fd ? [
-    [`When is the last frost in ${place}?`, `The typical (median) last 32°F night is ${F.fmtLong(fd.last[1])}. One year in 10 it comes after ${F.fmtLong(fd.last[0])}, and one year in 10 before ${F.fmtLong(fd.last[2])}. These odds come from NOAA's 1991–2020 climate normals for ${esc(st.name)} (${esc(st.id)}), ${c.km} km from the city center.`],
-    [`When is the first frost in ${place}?`, `The typical first 32°F night in fall is ${F.fmtLong(fd.first[1])}. One year in 10 it comes before ${F.fmtLong(fd.first[0])}, and one year in 10 after ${F.fmtLong(fd.first[2])}.`],
-    [`When should I plant tomatoes in ${place}?`, `Counting from the typical last frost, set tomato plants out ${F.span(tomato.out)}, ${Y}, and start the seeds indoors ${F.span(tomato.indoor)}. That follows the University of New Hampshire Extension timing: 6 to 8 weeks from seed to transplant, set out 1 to 2 weeks after the last frost. For a safer plan, count from ${F.fmtLong(fd.last[0])} instead.`],
-    ...(fd.season ? [[`How long is the growing season in ${place}?`, `The freeze-free season (from the last 32°F night in spring to the first in fall) lasts at least ${fd.season[1]} days in half of years and at least ${fd.season[2]} days in 9 years out of 10.`]] : []),
-  ] : [
-    [`Does it frost in ${place}?`, `Rarely. At ${esc(st.name)} (${esc(st.id)}), ${c.km} km from the city center, the temperature fell to 32°F or lower ${F.chanceText(st.occ32)} in NOAA's 1991–2020 records. Low spots away from the coast or the city can be colder.`],
-    [`Is there a last frost date for ${place}?`, `NOAA publishes frost dates only where 32°F happens in at least 1 year in 10, and here it does not. Plant by season and soil warmth rather than a frost date; your local Cooperative Extension office has local planting dates.`],
-  ];
-  const also = c.also.length ? `<p class="small muted">The same station is used for ${esc(c.also.join(', '))}${c.also.length >= 8 ? ' and other nearby towns' : ''}.</p>` : '';
+  const tomato = fd ? F.calendar(st, Y, CROPS.filter((x) => x.name === 'Tomato'), k === 'occasional' ? 'p10' : 'p50')[0] : null;
+  const source = `NOAA's 1991–2020 climate normals for ${esc(st.name)} (${esc(st.id)}), ${far} from the city center`;
+  const spanY = ([a, b]) => (a.getUTCFullYear() === b.getUTCFullYear() ? `${F.span([a, b])}, ${b.getUTCFullYear()}` : `${F.fmt(a)}, ${a.getUTCFullYear()} – ${F.fmt(b)}, ${b.getUTCFullYear()}`);
+  let faq;
+  if (fd && k !== 'occasional') {
+    const hard = st.fst28 && fd.first28 ? F.daysBetween(fd.first[1], fd.first28[1]) : null;
+    faq = [
+      [`When is the last frost in ${place}?`, `The typical (median) last 32°F night is ${F.fmtLong(fd.last[1])}. One year in 10 it comes after ${F.fmtLong(fd.last[0])}, and one year in 10 before ${F.fmtLong(fd.last[2])}. These odds come from ${source}.`],
+      [`When is the first frost in ${place}?`, `The typical first 32°F night is ${F.fmtLong(fd.first[1])}; plan for ${F.fmtLong(fd.first[0])} to be ready in an early year (1 in 10).${hard > 0 ? ` A hard freeze (28°F) typically follows about ${hard} day${hard === 1 ? '' : 's'} later, on ${F.fmtLong(fd.first28[1])}${st.occ28 < 99.5 ? ', in years that have one' : ''}.` : ''}`],
+      [`When should I plant tomatoes in ${place}?`, `Set plants out ${spanY(tomato.out)}, from seeds started indoors ${spanY(tomato.indoor)}. That counts 1 to 2 weeks after the typical last frost, with 6 to 8 weeks to grow a transplant (University of New Hampshire Extension timing). To play safe, count from ${F.fmtLong(fd.last[0])} instead.`],
+      ...mothersDayFaq(c, st, fd),
+    ];
+  } else if (fd) {
+    faq = [
+      [`Does it frost in ${place}?`, `Some years. A 32°F night happened ${F.chanceText(st.occ32)}, according to ${source}.`],
+      [`When is the last frost in ${place}?`, `In most years there is none. In the years that had a frost, the last one came by ${F.fmtLong(fd.last[1])} half of the time. One time in 10 it came after ${F.fmtLong(fd.last[0])}.`],
+      [`When can tomatoes go out after winter in ${place}?`, `A careful window is ${spanY(tomato.out)}: 1 to 2 weeks after ${F.fmtLong(fd.last[0])}, the date few frosts come after. Warm places also grow tomatoes in other months; your local Cooperative Extension office lists them.`],
+    ];
+  } else {
+    faq = [
+      [`Does it frost in ${place}?`, `Rarely. At ${esc(st.name)} (${esc(st.id)}), ${far} from the city center, the temperature fell to 32°F or lower ${F.chanceText(st.occ32)} in NOAA's 1991–2020 records. Low spots away from the coast or the city can be colder.`],
+      [`Is there a last frost date for ${place}?`, `NOAA publishes frost dates only where 32°F happens in at least 1 year in 10, and here it does not. Plant by season and soil warmth rather than a frost date; your local Cooperative Extension office has local planting dates.`],
+    ];
+  }
+  const also = c.also.length ? `<p class="small muted">The same station is used for ${esc(c.also.join(', '))}${c.also.length >= 8 ? ' and other nearby towns' : ''}, so these dates are theirs too.</p>` : '';
   const body = `${crumbs(trail)}
-<h1>${fd ? `Frost dates for ${esc(place)}` : `Frost in ${esc(place)}: rare`}</h1>
+<h1>${h1}</h1>
 <p class="lead">${lead}</p>
-${report(st, { springYear: Y, km: c.km, label: `${c.name} city center`, h: 'h2' })}
+${answer(st, Y)}
+${cautions(st, { km: c.km })}
+<p class="src">${stationLine(st, { km: c.km, label: `${c.name} city center` })}</p>
 ${also}
-${fd ? slots(['seedKit', 'indoorGarden']) : ''}
-<h2>${fd ? 'Use these dates' : 'More'}</h2>
-<ul class="list">
-${fd ? `<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around.</li>
-<li><a href="/guides/how-to-protect-plants-from-frost/">How to protect plants</a> when a late frost is forecast.</li>` : `<li><a href="/guides/frost-vs-freeze/">Frost vs freeze</a>: why plants can frost above 32°F.</li>`}
-<li>Another address? <a href="/">Look up any ZIP code</a>.</li>
-</ul>
+${fd ? `<h2>Frost odds at a glance</h2>${oddsTable(st)}` : ''}
+${aroundSection(c, d)}
+${seedCalendar(st, Y, 'h2')}
+${fd ? slots(k === 'every' ? ['seedKit', 'indoorGarden'] : ['seedKit']) : ''}
 ${faqHtml(faq)}
-<h2>Frost dates near ${esc(c.name)}</h2>
-${cityTable(near.map((x) => x.c))}
-<p><a href="/frost-dates/${d.stateOf(c.st).slug}/">All ${esc(c.stateName)} cities</a></p>`;
+${near.length ? `<h2>Frost dates in nearby cities</h2>
+${cityTable(near.map((x) => x.c), c.st)}` : '<h2>More</h2>'}
+<ul class="list">
+<li><a href="/frost-dates/${d.stateOf(c.st).slug}/">All ${esc(c.stateName)} cities</a></li>
+${fd ? `<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around</li>
+<li><a href="/guides/how-to-protect-plants-from-frost/">How to protect plants</a> when a late frost is forecast</li>` : `<li><a href="/guides/frost-vs-freeze/">Frost vs freeze</a>: why plants can frost above 32°F</li>`}
+<li>Another address? <a href="/">Look up any ZIP code</a></li>
+</ul>`;
   const dataset = {
     '@type': 'Dataset', name: `Frost date probabilities for ${place} (${st.name}, NOAA 1991–2020 normals)`,
     description: `Spring last-frost and fall first-frost dates at 10, 50 and 90 percent probability for 36, 32 and 28 °F, and freeze-free season length, for NOAA station ${st.id}, from the NOAA NCEI U.S. Climate Normals 1991–2020.`,
@@ -95,7 +201,7 @@ ${cityTable(near.map((x) => x.c))}
     variableMeasured: ['Last spring freeze date', 'First fall freeze date', 'Freeze-free season length'],
   };
   return {
-    path: c.path, title, description,
+    path: c.path, title, description, published: UPDATED.cities,
     html: page({ path: c.path, title, description, body, nav: '/frost-dates/', jsonld: [crumbLd(trail), faqLd(faq), dataset] }),
   };
 }
@@ -119,16 +225,20 @@ export function statePage(s) {
     `Frost dates for ${s.cities.length} ${s.name} cities from NOAA 1991–2020 records, with a seed calendar for each.`,
   );
   const trail = [['/', 'Home'], ['/frost-dates/', 'Frost dates'], [null, s.name]];
-  const rangeText = r ? `<p>Across the ${n(r.count)} ${esc(s.name)} stations where frost comes every year, the typical last spring frost runs from <b>${F.mdLong(r.early.lst32[1])}</b> at ${esc(r.early.name)} to <b>${F.mdLong(r.late.lst32[1])}</b> at ${esc(r.late.name)} (${n(Math.round(r.late.elev * 3.28084))} ft). Height and distance from the coast make most of that difference.</p>` : '';
+  const rangeText = r ? `<p>Across the ${n(r.count)} ${esc(s.name)} stations where frost comes every year, the typical last spring frost runs from <b>${F.mdLong(r.early.lst32[1])}</b> at ${esc(r.early.name)} to <b>${F.mdLong(r.late.lst32[1])}</b> at ${esc(r.late.name)} (${ft(r.late.elev)} ft).${r.late.elev - r.early.elev > 150 ? ` The later station sits ${ft(r.late.elev - r.early.elev)} ft higher.` : ''}</p>` : '';
+  const shared = s.cities.flatMap((c) => c.also.map((a) => [a, c])).sort((a, b) => a[0].localeCompare(b[0]));
   const extra = [rare ? `${rare} station${rare > 1 ? 's' : ''} where frost is rare` : '', yr ? `${yr} station${yr > 1 ? 's' : ''} where frost is possible in any month` : ''].filter(Boolean).join(' and ');
   const body = `${crumbs(trail)}
 <h1>Frost dates in ${esc(s.name)}</h1>
 <p class="lead">${s.cities.length ? `Typical last and first frost dates for ${s.cities.length} ${esc(s.name)} cities.` : `No ${esc(s.name)} city has its own page yet; use the ZIP lookup.`} Each city page has the odds, the weather station behind them and a seed calendar for spring ${Y}.</p>
 ${zipForm(`Not listed? Look up any ${s.name} ZIP`)}
 ${rangeText}
-${s.cities.length ? `<h2>${esc(s.name)} cities</h2>${cityTable(s.cities)}` : ''}
-<p class="src">${n(s.stations.length)} NOAA stations in ${esc(s.name)} have usable frost records for ${F.PERIOD}${extra ? `, including ${extra}` : ''}. City pages use the station nearest the city center (within ${CITY_MAX_KM} km), or one up to 10 km farther with a longer record at nearly the same height. <a href="/how-we-get-the-dates/">How we pick stations</a>.</p>`;
-  return { path: s.path, title, description, html: page({ path: s.path, title, description, body, nav: '/frost-dates/', tool: true, jsonld: [crumbLd(trail)] }) };
+${s.cities.length ? `<h2>${esc(s.name)} cities</h2>${cityTable(s.cities, s.st)}` : ''}
+${shared.length ? `<h2>Towns that share a station</h2>
+<p>The nearest good station to these towns is the one used for the city in brackets, so that page's dates are theirs too.</p>
+<ul class="cols">${shared.map(([a, c]) => `<li>${esc(a)} (<a href="${c.path}">${esc(c.name)}</a>)</li>`).join('')}</ul>` : ''}
+<p class="src">${n(s.stations.length)} NOAA stations in ${esc(s.name)} have usable frost records for ${F.PERIOD}${extra ? `, including ${extra}` : ''}. City pages use the station nearest the city center (within 15 miles), or one up to 6 miles farther with a longer record at nearly the same height. <a href="/how-we-get-the-dates/">How we pick stations</a>.</p>`;
+  return { path: s.path, title, description, published: UPDATED.states, html: page({ path: s.path, title, description, body, nav: '/frost-dates/', tool: true, jsonld: [crumbLd(trail)] }) };
 }
 
 export function statesHub(states) {
@@ -147,11 +257,12 @@ export function homePage(d, guides) {
   const path = '/';
   const title = 'Frost Dates by ZIP Code: Last Frost Odds + Seed Calendar';
   const description = 'Type a ZIP code to get your last and first frost dates with the real odds from NOAA 1991–2020 records, plus a seed-starting calendar for spring.';
-  const big = [...d.cities].sort((a, b) => b.pop - a.pop).slice(0, 24).sort((a, b) => a.name.localeCompare(b.name));
+  // The biggest cities where frost comes every year: there "last frost date" is a real question.
+  const big = d.cities.filter((c) => F.kind(c.stationRec) === 'every').sort((a, b) => b.pop - a.pop).slice(0, 24).sort((a, b) => a.name.localeCompare(b.name));
   const faq = [
     ['What is a last frost date?', 'The date of the last night in spring when the low reaches 32°F. It changes every year, so NOAA gives it as odds: a typical (median) date, a late date that only 1 year in 10 goes past, and an early one. Gardeners use it to time seed starting and planting out. <a href="/guides/last-frost-date/">More on last frost dates</a>.'],
     ['Where do these frost dates come from?', `From NOAA's National Centers for Environmental Information (NCEI): the U.S. Climate Normals for ${F.PERIOD}, which give freeze-date odds for ${n(d.stations.length)} weather stations we can use. Your ZIP code is matched to a nearby station, and the page always names the station and its distance. <a href="/how-we-get-the-dates/">How we get the dates</a>.`],
-    ['Which date should I plant by?', 'Hardy crops such as peas, lettuce and broccoli can go out before the typical date. Tender crops such as tomatoes and peppers go out after it; to be safer, wait for the "1 year in 10" date. Every result has a calendar for both.'],
+    ['Which date should I plant by?', 'Hardy crops such as peas, lettuce and broccoli can go out before the typical date. Tender crops such as tomatoes and peppers go out after it; to be safer, wait for the "1 year in 10" date. Every calendar here shows both.'],
     ['Is this the same as my planting zone?', `No. USDA hardiness zones are about the coldest winter night, which tells you which perennials survive. Frost dates are about spring and fall timing. <a href="/guides/what-planting-zone-am-i-in/">Zones vs frost dates</a>.`],
   ];
   const body = `<h1>Frost dates by ZIP code</h1>
@@ -162,12 +273,13 @@ ${zipForm()}
 <p>A single "last frost date" hides how much it moves. In Denver, for example, the typical last frost is ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[1] || '05-01')}, but 1 year in 10 it is after ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[0] || '05-01')}. Every result here shows the typical date and the late and early years, so you can choose how much risk to take. <a href="/guides/frost-date-probabilities/">What the odds mean</a>.</p>
 <h2>Big cities</h2>
 ${cityTable(big)}
-<p><a href="/frost-dates/">All ${n(d.cities.length)} cities, by state</a></p>
+<h2>All ${n(d.cities.length)} cities, by state</h2>
+<ul class="cols">${d.states.filter((s) => s.cities.length).map((s) => `<li><a href="${s.path}">${esc(s.name)}</a></li>`).join('')}</ul>
 <h2>Guides</h2>
 ${cards(guides.map((g) => [`/guides/${g.slug}/`, g.h1, g.card || '']))}
 ${faqHtml(faq)}`;
   const site = { '@type': 'WebSite', name: SITE.name, url: SITE.url + '/' };
-  return { path, title, description, html: page({ path, title, description, body, nav: '/', tool: true, jsonld: [site, faqLd(faq)] }) };
+  return { path, title, description, published: UPDATED.home, html: page({ path, title, description, body, nav: '/', tool: true, jsonld: [site, faqLd(faq)] }) };
 }
 
 // ---------------------------------------------------------------- method, about, privacy, 404

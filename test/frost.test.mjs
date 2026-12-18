@@ -154,3 +154,15 @@ test('crop table is well formed', () => {
     if (c.how === 'either') assert.ok(c.soil > 0, c.name);
   }
 });
+
+test("Mother's Day is the second Sunday in May", () => {
+  assert.equal(F.iso(F.mothersDay(2027)), '2027-05-09');
+  assert.equal(F.iso(F.mothersDay(2022)), '2022-05-08');
+  assert.equal(F.iso(F.mothersDay(2026)), '2026-05-10');
+});
+
+test('chanceAfter places a date between the published odds without interpolating', () => {
+  const st = { status: 'normal', occ32: 100, lst32: ['05-16', '05-04', '04-20'], fst32: ['09-25', '10-08', '10-20'] };
+  const at = (m, d) => F.chanceAfter(st, new Date(Date.UTC(2027, m - 1, d)), 2027);
+  assert.deepEqual([at(5, 16), at(5, 9), at(4, 25), at(4, 1)], ['under1', '1to5', '5to9', 'over9']);
+});

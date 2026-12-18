@@ -25,3 +25,16 @@ Idea and scoring: `IdealIntelligenceMobileApps/research/market-scans/2026-12-15-
 
 ## Keep / stop line
 Read on **day 90 after launch**: keep if the last 28 days show **at least 10,000 Google Search Console impressions and at least 200 clicks**. Otherwise stop work on it (leave it up, no more pages). Ad income will be low either way; affiliate links are switched on only once the line is met.
+
+## Run log
+
+### 2026-12-18: quality pass on the city pages (no new pages)
+Sampled Denver, Tampa, Los Angeles, Duluth, Houston, San Jose, New York, Portland ME, Juneau, Honolulu, Butte, El Paso. What was weak and what changed:
+- The two near-identical 27-row seed calendars were most of every page. Now one table with a "Safer: outdoors from" column and one sentence on the shift in days.
+- New section "How frost varies around <city>": other NOAA stations within 25 miles with height, dates and days earlier or later, the local range, and the city's place in its state. All from `data/stations.json`.
+- 45 cities where frost comes in under half of years (Tampa, Phoenix, Corpus Christi) were told a "typical last spring frost" and given a full calendar from it. They now say "Most years, no frost here", with the risk window and a short tender-crop table.
+- Wrong or confusing, fixed: "in about 10 of every 10 years" (now "almost every year"); "First fall frost January 12" (now "First frost of winter"); Honolulu and Juneau listed "nearby" cities 1,500 to 3,900 km away (now within 300 km or the same state); Colorado's state page credited "distance from the coast"; miles now come before km; NOAA's clipped station names are spelled out.
+- FAQ: the season-length repeat is gone; a Mother's Day question is added where it is a real one, and the hard-freeze gap.
+- Home: the big-city table now lists the 24 largest cities with yearly frost (with state), and links every state. State pages list the 1,000+ smaller towns that share a listed city's station.
+- Checked against NCEI's own station files: Denver-Stapleton, Superior (Duluth), Portland Jetport, UCLA. All matched.
+- Sitemap lastmod is set by hand per page type (`UPDATED` in `src/config.mjs`).

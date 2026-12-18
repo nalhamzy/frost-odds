@@ -45,8 +45,9 @@ test('city pages show station, ID, distance and the 1991–2020 period, and thei
     const s = c.stationRec;
     assert.ok(h.includes(s.id), `${c.path} no station ID`);
     assert.ok(h.includes('1991–2020'), c.path);
-    assert.ok(/\d+(\.\d)? km \(/.test(h), `${c.path} no distance`);
+    assert.ok(/\d+(\.\d)? mi \(\d+(\.\d)? km\)/.test(h), `${c.path} no distance`);
     assert.ok(!/\bzone \d/i.test(h.replace(/<script[\s\S]*?<\/script>/g, '')), `${c.path} shows a zone value`);
+    if (F.kind(s) === 'occasional') assert.ok(h.includes('Most years, no frost here') && !h.includes('Seed-starting calendar for'), `${c.path} occasional-frost wording`);
     if (F.hasDates(s)) {
       assert.ok(h.includes(F.mdLong(s.lst32[1])), `${c.path} median last frost`);
       assert.ok(h.includes(F.mdLong(s.lst32[0])), `${c.path} 10% last frost`);
