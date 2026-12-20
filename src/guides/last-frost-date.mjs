@@ -5,6 +5,7 @@ export default {
   slug: 'last-frost-date',
   order: 2,
   published: '2026-12-16',
+  updated: '2026-12-20',
   title: 'Last Frost Date: What It Is and How to Find Yours',
   description: `How the last spring frost date works, how to look yours up by ZIP code, and typical and late last frost dates for 20 big US cities from NOAA records.`,
   h1: 'Last frost date: what it is and how to find yours',
@@ -13,7 +14,8 @@ export default {
   tool: true,
   body: (d) => {
     const big = bigCities(d, 20).sort((a, b) => a.name.localeCompare(b.name));
-    return `<h2>What it means</h2>
+    return `<p>Only want this spring's dates? <a href="/last-frost-date/">Last frost date ${SPRING_YEAR}</a> has the US map, every state and a city search.</p>
+<h2>What it means</h2>
 <p>The last frost date is the last night in spring when the low reaches 32°F. Weather stations measure it about 5 feet above the ground. NOAA collects 30 years of these dates for each station and turns them into odds. The number most charts call "the last frost date" is the median: half of springs have their last frost before it, half after.</p>
 <p>Because half of springs have a later frost, gardeners often plant tender crops 1 to 2 weeks after it, or wait for the date that only 1 spring in 10 goes past. <a href="/guides/frost-date-probabilities/">How the odds work</a>.</p>
 <h2>Last frost dates in big cities</h2>

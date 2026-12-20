@@ -16,11 +16,12 @@ npm run serve            # http://localhost:8793
 
 The build refuses to finish if a title is over 60 characters, a description over 155 or under 70, two titles match, a page lacks exactly one h1, a page shows `undefined`/`NaN`/`null`, a banned brand or "best" claim appears, an internal link goes nowhere, or the inline CSS passes 15 KB.
 
-## Pages (1,235 + 404)
+## Pages (1,236 + 404)
 
 | Path | What it is |
 |---|---|
 | `/` | ZIP lookup (in the browser), why odds matter, big cities, guides, FAQ |
+| `/last-frost-date/` | "Last frost date <spring year>": ZIP **or city** lookup, map of the lower 48, share of stations past their dates by the 1st and 15th, table of every state, what can be known about the coming spring with NOAA's seasonal outlook, FAQ. Code in `src/last-frost.mjs`. The address has no year on purpose: the page rolls to the next spring with the August build |
 | `/frost-dates/` | States hub with the ZIP lookup |
 | `/frost-dates/<state>/` | 51 state pages (50 + DC): every city with its typical last and first frost and season length, the state's earliest and latest station |
 | `/frost-dates/<state>/<city>/` | 1,170 city pages: answer box, station + ID + distance + years used, odds table (36/32/28°F), how frost varies around the city (other NOAA stations within 25 miles, with height and the difference in days; the city's place in its state), one seed calendar from the median date with the safer 10% date in its last column, a shorter "planting around frost" table where frost comes in under half of years, FAQ with the page's own numbers, nearby cities. JSON-LD: Dataset, FAQPage, BreadcrumbList |
@@ -29,6 +30,10 @@ The build refuses to finish if a title is over 60 characters, a description over
 | `/about/`, `/privacy/` | Hand-written |
 
 The ZIP lookup loads `/data/zip/<first 3 digits>.json` (891 files) and renders with the same modules the build uses (`src/shared/frost.js`, `crops.js`, `render.js`, copied to `/assets/shared/`). The full ZIP stays in the browser, after `#` in the address.
+
+The city search (only on `/last-frost-date/`) loads `/data/places/<first letter>.json`: the 1,170 cities plus the 1,051 towns that share a city's station, searched by `src/shared/places.js`.
+
+**NOAA outlook:** `OUTLOOK` in `src/last-frost.mjs` is read by hand from the Climate Prediction Center discussion (issued 2026-12-17; next 2027-01-21). It shows only while `SPRING_YEAR` matches its key. Re-read the page and update it monthly until April, or delete the entry; never leave an old issue date under new words.
 
 ## Data
 

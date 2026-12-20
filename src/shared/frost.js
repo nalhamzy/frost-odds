@@ -59,6 +59,11 @@ export const fmt = (date) => `${MONTHS[date.getUTCMonth()].slice(0, 3)} ${date.g
 export const fmtLong = (date) => `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
 /** "April 12, 2027" */
 export const fmtYear = (date) => `${fmtLong(date)}, ${date.getUTCFullYear()}`;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** "Monday, April 12" */
+export const fmtDay = (date) => `${WEEKDAYS[date.getUTCDay()]}, ${fmtLong(date)}`;
+/** The first full weekend (Saturday, Sunday) that starts after a date. */
+export const weekendAfter = (date) => { const sat = addDays(date, ((6 - date.getUTCDay() + 7) % 7) || 7); return [sat, addDays(sat, 1)]; };
 /** "04-12" -> "April 12" (no year) */
 export const mdLong = (mmdd) => { const p = parseMD(mmdd); return p ? `${MONTHS[p.m - 1]} ${p.d}` : ''; };
 /** "04-12" -> "Apr 12" (no year) */

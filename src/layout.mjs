@@ -1,5 +1,5 @@
 import { GA_SNIPPET } from './analytics.mjs';
-import { MONEY, SISTER, SITE, SLOTS } from './config.mjs';
+import { MONEY, SISTER, SITE, SLOTS, SPRING_YEAR } from './config.mjs';
 import { esc } from './shared/render.js';
 
 export { esc };
@@ -36,6 +36,8 @@ h1{font-size:29px;line-height:1.2;margin:10px 0 8px}h2{font-size:22px;line-heigh
 .kv small{flex-basis:100%;color:var(--mut);font-size:14px}
 .note{font-size:15px;color:var(--mut);margin:8px 0 0}
 .warn{background:var(--warn);color:var(--warnfg);border-radius:10px;padding:10px 12px;font-size:15px;margin:12px 0}
+.yr{border-left:3px solid var(--line);padding-left:12px;margin:14px 0}
+.map{display:block;width:100%;height:auto;margin:10px 0}
 .src{font-size:14px;color:var(--mut)}
 code{word-break:break-all;font-size:.9em}
 .picks{list-style:none;padding:0;margin:8px 0}.picks li{padding:6px 0;border-bottom:1px solid var(--line)}.picks small{color:var(--mut);display:block}
@@ -62,7 +64,7 @@ footer a{color:var(--mut)}
 
 export const BRAND_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a6b4c"/><g stroke="#dff1fb" stroke-width="2.2" stroke-linecap="round"><path d="M16 4v13M10.4 7.2l11.2 6.5M21.6 7.2 10.4 13.7"/></g><path d="M16 28c0-5 0-7 0-9" stroke="#b9e59a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 22c-4 0-6-2-6.5-5 3.5 0 6 1.5 6.5 5zM16 21c3.5 0 5.6-1.8 6-4.6-3.2 0-5.5 1.4-6 4.6z" fill="#b9e59a"/></svg>';
 
-const NAV = [['/', 'ZIP lookup'], ['/frost-dates/', 'By state'], ['/guides/when-to-start-seeds-indoors/', 'Seed calendar'], ['/guides/', 'Guides'], ['/how-we-get-the-dates/', 'Our data']];
+const NAV = [['/', 'ZIP lookup'], ['/last-frost-date/', `Last frost ${SPRING_YEAR}`], ['/frost-dates/', 'By state'], ['/guides/when-to-start-seeds-indoors/', 'Seed calendar'], ['/guides/', 'Guides'], ['/how-we-get-the-dates/', 'Our data']];
 
 /** Plain Amazon search for a generic product (never a brand). No affiliate tag. */
 export const amazonSearch = (query) => `https://www.amazon.com/s?k=${encodeURIComponent(query).replace(/%20/g, '+')}`;

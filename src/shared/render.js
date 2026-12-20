@@ -54,6 +54,17 @@ export function answer(st, springYear) {
 ${season}</ul>${cond}</div>`;
 }
 
+/** What the odds mean for one named spring: weekdays and the first planting weekend. Not for places where most years have no frost. */
+export function yearLine(st, springYear) {
+  if (!['every', 'most'].includes(F.kind(st))) return '';
+  const fd = F.frostDates(st, springYear);
+  const [typical, safe] = [fd.last[1], fd.last[0]];
+  const year = (d) => (d.getUTCFullYear() === springYear ? '' : `, ${d.getUTCFullYear()}`);
+  const [sat, sun] = F.weekendAfter(safe);
+  const weekend = sat.getUTCMonth() === sun.getUTCMonth() ? `${F.fmtLong(sat)}–${sun.getUTCDate()}` : `${F.fmtLong(sat)} – ${F.fmtLong(sun)}`;
+  return `<p class="yr"><b>Spring ${springYear}:</b> the typical last-frost date falls on ${F.fmtDay(typical)}${year(typical)}. The safer date, which only 1 year in 10 goes past, is ${F.fmtDay(safe)}${year(safe)}; the first full weekend after it is <b>${weekend}</b>. These are 30-year odds, not a forecast of this year's night.</p>`;
+}
+
 /** Early / median / late table for 36, 32 and 28 F. */
 export function oddsTable(st) {
   if (!F.hasDates(st)) return '';
@@ -120,6 +131,7 @@ ${calTable(med, safe, springYear)}
 /** Everything for one station. o: { springYear, km, label, h } */
 export function report(st, o) {
   return `${answer(st, o.springYear)}
+${yearLine(st, o.springYear)}
 ${cautions(st, o)}
 <p class="src">${stationLine(st, o)}</p>
 ${F.hasDates(st) ? `<${o.h || 'h2'}>Frost odds at a glance</${o.h || 'h2'}>${oddsTable(st)}` : ''}

@@ -38,3 +38,9 @@ Sampled Denver, Tampa, Los Angeles, Duluth, Houston, San Jose, New York, Portlan
 - Home: the big-city table now lists the 24 largest cities with yearly frost (with state), and links every state. State pages list the 1,000+ smaller towns that share a listed city's station.
 - Checked against NCEI's own station files: Denver-Stapleton, Superior (Duluth), Portland Jetport, UCLA. All matched.
 - Sitemap lastmod is set by hand per page type (`UPDATED` in `src/config.mjs`).
+
+### 2026-12-20: the "2027" searches
+Search Console, first 3 days: "last frost date 2027" and its by-ZIP and my-area forms are most of what the site is shown for, at positions 5 to 7. City titles already carried the year; no page answered the question for the whole country.
+- New `/last-frost-date/` (no year in the address, so it keeps its history each August).
+- Home title and description carry the spring year. City pages: year in the h1 and first FAQ question, and a line with the weekdays and first weekend after the safer date. Same line in every ZIP result.
+- Fixed: the ZIP result counted days to a "typical last frost" in places where most years have none (Tampa).

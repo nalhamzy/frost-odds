@@ -9,7 +9,7 @@ export const statePath = (st) => `/frost-dates/${stateSlug(st)}/`;
 
 /** NOAA's shortened station names, spelled out. The station ID on the page is the exact reference. */
 const NAME_FIXES = [[/\bU C L A\b/, 'UCLA'], [/\bFld\b/g, 'Field'], [/\bStn\b/g, 'Station'], [/\bIntl\b/g, 'International'], [/\bNy\b/g, 'NY'], [/\bJfk\b/g, 'JFK'], [/\bCbs\b/g, 'CBS'], [/\bCntrl Pk Twr\b/, 'Central Park Tower'],
-  [/\bSpgs\b/g, 'Springs'], [/\bMem\b/g, 'Memorial'], [/\bIntercont\b/g, 'Intercontinental'], [/\bCtr\b/g, 'Center'], [/\bDwtn\b/g, 'Downtown'], [/\bPwr\b/g, 'Power'], [/\bStaion\b/g, 'Station'], [/\bMuni\b/g, 'Municipal'],
+  [/\bSpgs\b/g, 'Springs'], [/\bMem\b/g, 'Memorial'], [/\bIntercont\b/g, 'Intercontinental'], [/\bCtr\b/g, 'Center'], [/\bDwtn\b/g, 'Downtown'], [/\bPwr\b/g, 'Power'], [/\bStaion\b/g, 'Station'], [/\bNatl\b/g, 'National'], [/\bDc\b/g, 'DC'], [/\bMuni\b/g, 'Municipal'],
   [/\bRgnl\b/g, 'Regional'], [/\bWfo\b/g, 'Weather Forecast Office'], [/\bExp\b/g, 'Experiment'], [/\bRvr\b/g, 'River'], [/\bMc([a-z])(?=[a-z]{3})/g, (_, c) => 'Mc' + c.toUpperCase()],
   [/\bMcas\b/gi, 'MCAS'], [/\bMcaf\b/gi, 'MCAF'], [/\bL&d\b/g, 'Lock & Dam'], [/\bPlt\b/g, 'Plant'], [/\bRsch\b/g, 'Research'], [/(\d)([NSEW]{1,3})\b/g, '$1 $2']];
 export const stationName = (s) => NAME_FIXES.reduce((t, [a, b]) => t.replace(a, b), s).replace(/ {2,}/g, ' ');

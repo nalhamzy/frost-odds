@@ -5,7 +5,7 @@ import { nearbyCities, stationsAround } from './data.mjs';
 import { CITY_MAX_KM, STATES, ZIP_MAX_KM } from './geo.mjs';
 import * as F from './shared/frost.js';
 import { CROPS, SOURCE } from './shared/crops.js';
-import { FAR_KM, answer, cautions, ft, kmMi, oddsTable, seedCalendar, stationLine } from './shared/render.js';
+import { FAR_KM, answer, cautions, ft, kmMi, oddsTable, seedCalendar, stationLine, yearLine } from './shared/render.js';
 
 const Y = SPRING_YEAR;
 const fitTitle = (...opts) => opts.find((t) => t.length <= 60) || opts[opts.length - 1];
@@ -117,7 +117,7 @@ export function cityPage(c, d) {
   const far = kmMi(c.km);
   let title, description, lead, h1;
   if (fd && k !== 'occasional') {
-    h1 = `Frost dates for ${esc(place)}`;
+    h1 = `Frost dates for ${esc(place)}, ${Y}`;
     title = fitTitle(`${place} Last Frost Date ${Y} + Seed Calendar`, `${place} Last Frost Date ${Y}`, `${place} Frost Dates`);
     description = fitDesc(
       `Typical last frost in ${place}: ${F.fmtLong(fd.last[1])} (1 year in 10 after ${F.fmtLong(fd.last[0])}). First frost ${F.fmtLong(fd.first[1])}. NOAA odds and a ${Y} seed calendar.`,
@@ -154,7 +154,7 @@ export function cityPage(c, d) {
   if (fd && k !== 'occasional') {
     const hard = st.fst28 && fd.first28 ? F.daysBetween(fd.first[1], fd.first28[1]) : null;
     faq = [
-      [`When is the last frost in ${place}?`, `The typical (median) last 32°F night is ${F.fmtLong(fd.last[1])}. One year in 10 it comes after ${F.fmtLong(fd.last[0])}, and one year in 10 before ${F.fmtLong(fd.last[2])}. These odds come from ${source}.`],
+      [`When is the last frost date in ${place} for ${Y}?`, `Plan on ${F.fmtYear(fd.last[1])}, the typical (median) last 32°F night. The exact night is not known ahead of time: one year in 10 it comes after ${F.fmtLong(fd.last[0])}, and one year in 10 before ${F.fmtLong(fd.last[2])}. These odds come from ${source}.`],
       [`When is the first frost in ${place}?`, `The typical first 32°F night is ${F.fmtLong(fd.first[1])}; plan for ${F.fmtLong(fd.first[0])} to be ready in an early year (1 in 10).${hard > 0 ? ` A hard freeze (28°F) typically follows about ${hard} day${hard === 1 ? '' : 's'} later, on ${F.fmtLong(fd.first28[1])}${st.occ28 < 99.5 ? ', in years that have one' : ''}.` : ''}`],
       [`When should I plant tomatoes in ${place}?`, `Set plants out ${spanY(tomato.out)}, from seeds started indoors ${spanY(tomato.indoor)}. That counts 1 to 2 weeks after the typical last frost, with 6 to 8 weeks to grow a transplant (University of New Hampshire Extension timing). To play safe, count from ${F.fmtLong(fd.last[0])} instead.`],
       ...mothersDayFaq(c, st, fd),
@@ -176,6 +176,7 @@ export function cityPage(c, d) {
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${answer(st, Y)}
+${yearLine(st, Y)}
 ${cautions(st, { km: c.km })}
 <p class="src">${stationLine(st, { km: c.km, label: `${c.name} city center` })}</p>
 ${also}
@@ -188,7 +189,8 @@ ${near.length ? `<h2>Frost dates in nearby cities</h2>
 ${cityTable(near.map((x) => x.c), c.st)}` : '<h2>More</h2>'}
 <ul class="list">
 <li><a href="/frost-dates/${d.stateOf(c.st).slug}/">All ${esc(c.stateName)} cities</a></li>
-${fd ? `<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around</li>
+${k === 'every' || k === 'most' ? `<li><a href="/last-frost-date/">Last frost date ${Y} by state</a>: the US map and how ${esc(c.stateName)} compares</li>
+` : ''}${fd ? `<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around</li>
 <li><a href="/guides/how-to-protect-plants-from-frost/">How to protect plants</a> when a late frost is forecast</li>` : `<li><a href="/guides/frost-vs-freeze/">Frost vs freeze</a>: why plants can frost above 32°F</li>`}
 <li>Another address? <a href="/">Look up any ZIP code</a></li>
 </ul>`;
@@ -233,6 +235,7 @@ export function statePage(s) {
 <p class="lead">${s.cities.length ? `Typical last and first frost dates for ${s.cities.length} ${esc(s.name)} cities.` : `No ${esc(s.name)} city has its own page yet; use the ZIP lookup.`} Each city page has the odds, the weather station behind them and a seed calendar for spring ${Y}.</p>
 ${zipForm(`Not listed? Look up any ${s.name} ZIP`)}
 ${rangeText}
+<p><a href="/last-frost-date/">Last frost date ${Y}: how ${esc(s.name)} compares with other states</a>.</p>
 ${s.cities.length ? `<h2>${esc(s.name)} cities</h2>${cityTable(s.cities, s.st)}` : ''}
 ${shared.length ? `<h2>Towns that share a station</h2>
 <p>The nearest good station to these towns is the one used for the city in brackets, so that page's dates are theirs too.</p>
@@ -255,8 +258,8 @@ ${cards(states.filter((s) => s.cities.length).map((s) => [s.path, s.name, `${s.c
 // ---------------------------------------------------------------- home
 export function homePage(d, guides) {
   const path = '/';
-  const title = 'Frost Dates by ZIP Code: Last Frost Odds + Seed Calendar';
-  const description = 'Type a ZIP code to get your last and first frost dates with the real odds from NOAA 1991–2020 records, plus a seed-starting calendar for spring.';
+  const title = `Frost Dates ${Y} by ZIP Code: Last Frost Odds + Calendar`;
+  const description = `Type a ZIP code to get your ${Y} last and first frost dates with the real odds from NOAA 1991–2020 records, plus a seed-starting calendar for spring.`;
   // The biggest cities where frost comes every year: there "last frost date" is a real question.
   const big = d.cities.filter((c) => F.kind(c.stationRec) === 'every').sort((a, b) => b.pop - a.pop).slice(0, 24).sort((a, b) => a.name.localeCompare(b.name));
   const faq = [
@@ -269,6 +272,7 @@ export function homePage(d, guides) {
 <p class="lead">Your last spring frost and first fall frost, with the odds on either side, from NOAA's 1991–2020 records. Then a seed-starting calendar for spring ${Y}.</p>
 ${zipForm()}
 <p class="small muted">Covers ${n(Object.keys(d.zips).length)} ZIP codes in the 50 states and DC, matched to ${n(d.stations.length)} NOAA weather stations. Nothing you type leaves your browser except the first three digits, which pick the data file to load.</p>
+<p><b>Planning ahead?</b> <a href="/last-frost-date/">Last frost date ${Y} by state</a> has a US map, a city search and what can be known about this spring so far.</p>
 <h2>Why odds, not one date</h2>
 <p>A single "last frost date" hides how much it moves. In Denver, for example, the typical last frost is ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[1] || '05-01')}, but 1 year in 10 it is after ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[0] || '05-01')}. Every result here shows the typical date and the late and early years, so you can choose how much risk to take. <a href="/guides/frost-date-probabilities/">What the odds mean</a>.</p>
 <h2>Big cities</h2>
@@ -348,14 +352,14 @@ export function privacyPage() {
   const body = `<h1>Privacy</h1>
 <p class="lead">No accounts and no sign-up.</p>
 <h2>The ZIP lookup</h2>
-<p>The ZIP code you type is looked up in your own browser. To do that, the page downloads one data file named after the first three digits of the ZIP (for example <code>/data/zip/802.json</code>), so our host's logs see those three digits, the same for thousands of addresses. The full ZIP is not sent to us. It is kept in the page address after a <code>#</code> so you can bookmark it; browsers do not send that part to servers, and Google Analytics does not record it.</p>
+<p>The ZIP code you type is looked up in your own browser. To do that, the page downloads one data file named after the first three digits of the ZIP (for example <code>/data/zip/802.json</code>), so our host's logs see those three digits, the same for thousands of addresses. The full ZIP is not sent to us. On the <a href="/last-frost-date/">last frost date page</a> you can also type a city; that is matched in your browser against one list that is the same for everyone. The ZIP is kept in the page address after a <code>#</code> so you can bookmark it; browsers do not send that part to servers, and Google Analytics does not record it.</p>
 <h2>What we receive</h2>
 <p>The company that hosts these pages receives standard request logs (IP address, browser type, the page asked for). We do not combine them with anything else.</p>
 <p>We use Google Analytics to count visits: which pages are viewed, the rough country and the type of device. Ad features and Google signals are off, and we don't sell data. In the EU, UK and Switzerland it runs without analytics cookies. Outside those places Google Analytics may set its own cookies.</p>
 <h2>Links</h2>
 <p>Product links go to Amazon search results, which have their own privacy policy. Today they carry no affiliate tag.</p>
 <h2>Contact</h2>
-<p><a href="mailto:${SITE.contact}">${SITE.contact}</a>. Last updated ${CHECKED}.</p>`;
+<p><a href="mailto:${SITE.contact}">${SITE.contact}</a>. Last updated 2026-12-20.</p>`;
   return { path, title, description, html: page({ path, title, description, body }) };
 }
 
@@ -365,7 +369,7 @@ export function notFoundPage() {
   const description = 'That page does not exist. Look up frost dates by ZIP code or browse cities by state.';
   const body = `<h1>That page is not here</h1>
 <p class="lead">Try one of these instead.</p>
-${cards([['/', 'ZIP lookup', 'Frost dates for any ZIP code'], ['/frost-dates/', 'By state', 'Every city with its own page'], ['/guides/', 'Guides', 'Frost odds, seed starting, frost protection']])}`;
+${cards([['/', 'ZIP lookup', 'Frost dates for any ZIP code'], ['/last-frost-date/', `Last frost date ${Y}`, 'By state, city and ZIP'], ['/frost-dates/', 'By state', 'Every city with its own page'], ['/guides/', 'Guides', 'Frost odds, seed starting, frost protection']])}`;
   return { path, title, description, html: page({ path, title, description, body, noindex: true }) };
 }
 

@@ -7,12 +7,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHECKED, INDEXNOW_KEY, SITE } from './config.mjs';
+import { CHECKED, INDEXNOW_KEY, SITE, SPRING_YEAR } from './config.mjs';
 import { CSS } from './layout.mjs';
 import { loadData } from './data.mjs';
 import { guidePage, guideProblems, guidesHub, loadGuides } from './guides.mjs';
+import { lastFrostPage, mapSvg } from './last-frost.mjs';
 import * as P from './pages.mjs';
 import * as F from './shared/frost.js';
+import { letterOf } from './shared/places.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,12 +32,13 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
   for (const g of all) for (const e of guideProblems(g)) problems.push(`guide ${g.file}: ${e}`);
   const guides = all.filter((g) => g.published <= today && !guideProblems(g).length);
 
-  const titles = new Map([['/', ['ZIP lookup', 'Frost dates for any ZIP code']], ['/frost-dates/', ['Frost dates by state', 'Every city with its own page']], ['/how-we-get-the-dates/', ['How we get the dates', 'NOAA 1991–2020 normals, station matching']]]);
+  const titles = new Map([['/last-frost-date/', [`Last frost date ${SPRING_YEAR}`, 'US map, every state, and a city or ZIP search']], ['/', ['ZIP lookup', 'Frost dates for any ZIP code']], ['/frost-dates/', ['Frost dates by state', 'Every city with its own page']], ['/how-we-get-the-dates/', ['How we get the dates', 'NOAA 1991–2020 normals, station matching']]]);
   for (const g of guides) titles.set(`/guides/${g.slug}/`, [g.h1, g.card || '']);
   const titleOf = (href) => { const t = titles.get(href); if (!t) problems.push(`related link ${href} has no page`); return t || [href, '']; };
 
+  const map = mapSvg(d);
   const pages = [
-    P.homePage(d, guides), P.statesHub(d.states),
+    P.homePage(d, guides), lastFrostPage(d, map), P.statesHub(d.states),
     ...d.states.filter((s) => s.cities.length).map((s) => P.statePage(s)),
     ...d.cities.map((c) => P.cityPage(c, d)),
     guidesHub(guides), ...guides.map((g) => guidePage(g, d, titleOf)),
@@ -79,6 +82,8 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
   for (const f of fs.readdirSync(path.join(ROOT, 'assets'))) write(path.join('assets', f), fs.readFileSync(path.join(ROOT, 'assets', f)));
   for (const f of fs.readdirSync(path.join(ROOT, 'src/shared'))) write(path.join('assets/shared', f), fs.readFileSync(path.join(ROOT, 'src/shared', f)));
 
+  write('assets/last-frost-map.svg', map.svg);
+
   // ZIP lookup data: one small file per 3-digit ZIP prefix, carrying its stations.
   const shards = new Map();
   const stationFor = (id) => {
@@ -99,6 +104,21 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
     add(rec.id); for (const [, id] of rec.places) add(id);
   }
   for (const [k, sh] of shards) write(`data/zip/${k}.json`, JSON.stringify(sh));
+
+  // City search on /last-frost-date/: one file per first letter, biggest city first. Towns that share a city's
+  // station carry that city's name (their own state and distance are not in our data).
+  const letters = new Map();
+  const place = (name, st, c, via, km) => {
+    const k = letterOf(name);
+    if (!letters.has(k)) letters.set(k, { stations: {}, places: [] });
+    const f = letters.get(k);
+    f.places.push([name, st, c.path, c.station, via, km]);
+    f.stations[c.station] ||= stationFor(c.station);
+  };
+  const bySize = [...d.cities].sort((a, b) => b.pop - a.pop);
+  for (const c of bySize) place(c.name, c.st, c, '', c.km);
+  for (const c of bySize) for (const a of c.also) place(a, '', c, `${c.name}, ${c.st}`, null);
+  for (const [k, f] of letters) write(`data/places/${k}.json`, JSON.stringify(f));
 
   write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
   write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /data/\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
