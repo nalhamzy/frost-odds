@@ -80,6 +80,7 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
   const write = (rel, body) => { const f = path.join(out, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); };
   for (const pg of [...pages, notFound]) write(pg.path === '/404.html' ? '404.html' : path.join(pg.path, 'index.html'), pg.html);
   for (const f of fs.readdirSync(path.join(ROOT, 'assets'))) write(path.join('assets', f), fs.readFileSync(path.join(ROOT, 'assets', f)));
+  write('favicon.ico', fs.readFileSync(path.join(ROOT, 'assets/favicon.ico'))); // Googlebot asks for this path whatever the page says
   for (const f of fs.readdirSync(path.join(ROOT, 'src/shared'))) write(path.join('assets/shared', f), fs.readFileSync(path.join(ROOT, 'src/shared', f)));
 
   write('assets/last-frost-map.svg', map.svg);
