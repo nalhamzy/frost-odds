@@ -176,7 +176,7 @@ export function cityPage(c, d) {
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${answer(st, Y)}
-${yearLine(st, Y)}
+${yearLine(st, Y, `<a href="/last-frost-date/">Last frost date ${Y} across the US</a>.`)}
 ${cautions(st, { km: c.km })}
 <p class="src">${stationLine(st, { km: c.km, label: `${c.name} city center` })}</p>
 ${also}

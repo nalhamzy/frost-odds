@@ -67,6 +67,7 @@ export function guidesHub(guides) {
   const description = 'Plain guides to frost dates: what the odds mean, first vs last frost, frost vs freeze, starting seeds indoors, protecting plants and planting zones.';
   const body = `<h1>Frost and seed-starting guides</h1>
 <p class="lead">Each guide answers one question, with numbers from NOAA's 1991–2020 records.</p>
+<p>Want this spring's dates first? <a href="/last-frost-date/"><b>Last frost date ${SPRING_YEAR} by ZIP code</b></a>, with a US map and every state, or <a href="/frost-dates/">frost dates by state</a> for city pages.</p>
 ${cards(guides.map((g) => [`/guides/${g.slug}/`, g.h1, g.card || g.description]))}`;
   return { path: p, title, description, html: page({ path: p, title, description, body, nav: p, jsonld: [crumbLd([['/', 'Home'], [p, 'Guides']])] }) };
 }

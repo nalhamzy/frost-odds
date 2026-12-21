@@ -154,11 +154,11 @@ export function mapSvg(d) {
 // ---------------------------------------------------------------- the page
 export function lastFrostPage(d, map) {
   const path = '/last-frost-date/';
-  const title = `Last Frost Date ${Y}: Map, All 50 States, City and ZIP`;
+  const title = `Last Frost Date ${Y} by ZIP Code, City and State + Map`;
   const rows = progress(d);
   const wide = d.states.map((s) => ({ s, r: stateRow(s) })).filter((x) => x.r.mid != null).sort((a, b) => (b.r.to - b.r.from) - (a.r.to - a.r.from))[0];
   const apr15 = rows.rows[3], may15 = rows.rows[5];
-  const description = `Last frost date ${Y} for your ZIP or city, with a US map and a table of every state. Typical and safer dates from ${n(rows.count)} NOAA stations.`;
+  const description = `Last frost date ${Y} by ZIP code or city, with a US map and a table of every state. Typical and safer dates from ${n(rows.count)} NOAA stations.`;
   const look = OUTLOOK[Y];
   const trail = [['/', 'Home'], [null, `Last frost date ${Y}`]];
   const faq = [
@@ -197,7 +197,7 @@ ${look.html}
 <p>We do not move any date on this site for it. A warm three-month average still leaves room for one freezing night, and a cool one does not guarantee a late frost. Source: <a href="${look.url}" rel="noopener">NOAA Climate Prediction Center discussion</a>; NOAA's next update is due ${look.next}.</p>` : ''}
 ${faqHtml(faq)}
 <h2>Next</h2>
-${cards([['/guides/when-to-start-seeds-indoors/', 'When to start seeds indoors', 'Count back from your last frost, crop by crop'], ['/guides/last-frost-date/', 'What a last frost date is', 'And the dates for 20 big cities'], ['/frost-dates/', 'Frost dates by state', `${n(d.cities.length)} city pages with odds and a calendar`]])}`;
+${cards([['/guides/when-to-start-seeds-indoors/', 'When to start seeds indoors', 'Count back from your last frost, crop by crop'], ['/guides/last-frost-date/', 'How a last frost date is worked out', 'And why frost date charts disagree'], ['/guides/how-to-protect-plants-from-frost/', 'When to cover plants for frost', 'The temperatures each crop can take'], ['/frost-dates/', 'Frost dates by state', `${n(d.cities.length)} city pages with odds and a calendar`]])}`;
   const dataset = {
     '@type': 'Dataset', name: `Typical and 1-in-10 last spring frost dates by US state (NOAA ${F.PERIOD} normals)`,
     description: `Median and 10 percent probability last 32 °F dates by state and the share of US stations past them by date in spring ${Y}, derived from ${rows.count} stations in the NOAA NCEI U.S. Climate Normals ${F.PERIOD}.`,

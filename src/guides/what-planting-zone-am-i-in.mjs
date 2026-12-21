@@ -30,5 +30,5 @@ export default {
     ['Does my planting zone tell me my last frost date?', 'No. Zones come from the coldest winter night, not from spring or fall frost timing. Look up your frost dates separately.'],
     ['Is a planting zone the same as a hardiness zone?', 'People use both names for the USDA Plant Hardiness Zone.'],
   ],
-  related: ['/guides/last-frost-date/', '/guides/growing-season-length/', '/guides/when-to-start-seeds-indoors/'],
+  related: ['/last-frost-date/', '/guides/last-frost-date/', '/guides/growing-season-length/', '/guides/when-to-start-seeds-indoors/'],
 };
