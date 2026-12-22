@@ -36,5 +36,5 @@ export default {
     ['When do I start peppers indoors?', 'Peppers take 8 to 10 weeks from seed and go out about 2 weeks after the last frost, so sow them 6 to 8 weeks before your last frost date.'],
     ['Which seeds should not be started indoors?', 'Root crops such as carrots, beets, radishes and parsnips, plus peas, beans and sweet corn: the extension chart has them sown straight into the garden.'],
   ],
-  related: ['/last-frost-date/', '/guides/frost-date-probabilities/', '/guides/how-to-protect-plants-from-frost/'],
+  related: ['/when-to-plant-tomatoes/', '/last-frost-date/', '/guides/frost-date-probabilities/', '/guides/how-to-protect-plants-from-frost/'],
 };

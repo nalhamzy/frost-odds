@@ -66,6 +66,24 @@ export function yearLine(st, springYear, more = '') {
   return `<p class="yr"><b>Spring ${springYear}:</b> the typical last-frost date falls on ${F.fmtDay(typical)}${year(typical)}. The safer date, which only 1 year in 10 goes past, is ${F.fmtDay(safe)}${year(safe)}; the first full weekend after it is <b>${weekend}</b>. These are 30-year odds, not a forecast of this year's night.${more ? ` ${more}` : ''}</p>`;
 }
 
+/** The tomato answer for one station, shown above the full report on /when-to-plant-tomatoes/ pages. */
+export function tomatoAnswer(st, springYear) {
+  const k = F.kind(st);
+  const county = 'Your county Cooperative Extension office publishes local planting months.';
+  if (k === 'yearround') return `<div class="answer"><p class="big">Frost is possible in any month here.</p><p class="sub">There is no safe date for tomatoes outdoors without cover. ${county}</p></div>`;
+  if (k === 'rare') return `<div class="answer"><p class="big">Frost does not set your tomato date.</p><p class="sub">Frost is rare here, so plant by season instead. ${county}</p></div>`;
+  const tomato = CROPS.filter((c) => c.name === 'Tomato');
+  const safe = F.frostDates(st, springYear).last[0];
+  if (k === 'occasional') return `<div class="answer"><p class="big">Most years, no frost here.</p><p class="sub">In the years that have one, only 1 in 10 has a frost after <b>${F.fmtLong(safe)}</b>, so tomatoes are safe from frost after that. They may do well earlier too. ${county}</p></div>`;
+  const [r] = F.calendar(st, springYear, tomato, 'p50');
+  const early = r.out[0] < new Date(Date.UTC(springYear, 2, 8));
+  return `<div class="answer"><ul class="kv">
+<li><span>Start seeds indoors</span><b>${spanIn(r.indoor, springYear)}</b></li>
+<li><span>Plant tomatoes out</span><b>${spanIn(r.out, springYear)}</b><small>1 to 2 weeks after the typical last frost; keep a cover ready</small></li>
+<li><span>Safer: wait until</span><b>${fmtIn(safe, springYear)}</b><small>only 1 year in 10 has a frost after this</small></li>
+</ul>${early ? `<p class="note"><b>These dates are early because frost ends early here.</b> Cool soil can still hold tomatoes back. ${county}</p>` : ''}</div>`;
+}
+
 /** Early / median / late table for 36, 32 and 28 F. */
 export function oddsTable(st) {
   if (!F.hasDates(st)) return '';

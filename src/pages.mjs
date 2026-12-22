@@ -1,6 +1,7 @@
 // Page builders: home (ZIP lookup), state hub, state pages, city pages, method, about, privacy, 404.
 import { CHECKED, SITE, SPRING_YEAR, UPDATED } from './config.mjs';
 import { cards, crumbLd, crumbs, esc, faqHtml, faqLd, page, slots } from './layout.mjs';
+import { tomatoLink } from './tomatoes.mjs';
 import { nearbyCities, stationsAround } from './data.mjs';
 import { CITY_MAX_KM, STATES, ZIP_MAX_KM } from './geo.mjs';
 import * as F from './shared/frost.js';
@@ -190,7 +191,8 @@ ${cityTable(near.map((x) => x.c), c.st)}` : '<h2>More</h2>'}
 <ul class="list">
 <li><a href="/frost-dates/${d.stateOf(c.st).slug}/">All ${esc(c.stateName)} cities</a></li>
 ${k === 'every' || k === 'most' ? `<li><a href="/last-frost-date/">Last frost date ${Y} by state</a>: the US map and how ${esc(c.stateName)} compares</li>
-` : ''}${fd ? `<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around</li>
+` : ''}${fd ? `<li><a href="${tomatoLink(c.st, d.stateOf(c.st).slug)}">When to plant tomatoes</a>${c.st === 'OH' || c.st === 'TX' ? ` in ${esc(c.stateName)}` : ` in ${Y}, by state`}</li>
+<li><a href="/guides/frost-date-probabilities/">What "1 year in 10" means</a>, and which date to plan around</li>
 <li><a href="/guides/how-to-protect-plants-from-frost/">How to protect plants</a> when a late frost is forecast</li>` : `<li><a href="/guides/frost-vs-freeze/">Frost vs freeze</a>: why plants can frost above 32°F</li>`}
 <li>Another address? <a href="/">Look up any ZIP code</a></li>
 </ul>`;
@@ -235,7 +237,7 @@ export function statePage(s) {
 <p class="lead">${s.cities.length ? `Typical last and first frost dates for ${s.cities.length} ${esc(s.name)} cities.` : `No ${esc(s.name)} city has its own page yet; use the ZIP lookup.`} Each city page has the odds, the weather station behind them and a seed calendar for spring ${Y}.</p>
 ${zipForm(`Not listed? Look up any ${s.name} ZIP`)}
 ${rangeText}
-<p><a href="/last-frost-date/">Last frost date ${Y}: how ${esc(s.name)} compares with other states</a>.</p>
+<p><a href="/last-frost-date/">Last frost date ${Y}: how ${esc(s.name)} compares with other states</a>. <a href="${tomatoLink(s.st, s.slug)}">When to plant tomatoes${tomatoLink(s.st, s.slug).includes(s.slug) ? ` in ${esc(s.name)}` : ''}</a>.</p>
 ${s.cities.length ? `<h2>${esc(s.name)} cities</h2>${cityTable(s.cities, s.st)}` : ''}
 ${shared.length ? `<h2>Towns that share a station</h2>
 <p>The nearest good station to these towns is the one used for the city in brackets, so that page's dates are theirs too.</p>
@@ -272,7 +274,7 @@ export function homePage(d, guides) {
 <p class="lead">Your last spring frost and first fall frost, with the odds on either side, from NOAA's 1991–2020 records. Then a seed-starting calendar for spring ${Y}.</p>
 ${zipForm()}
 <p class="small muted">Covers ${n(Object.keys(d.zips).length)} ZIP codes in the 50 states and DC, matched to ${n(d.stations.length)} NOAA weather stations. Nothing you type leaves your browser except the first three digits, which pick the data file to load.</p>
-<p><b>Planning ahead?</b> <a href="/last-frost-date/">Last frost date ${Y} by state</a> has a US map, a city search and what can be known about this spring so far.</p>
+<p><b>Planning ahead?</b> <a href="/last-frost-date/">Last frost date ${Y} by state</a> has a US map, a city search and what can be known about this spring so far. <a href="/when-to-plant-tomatoes/">When to plant tomatoes in ${Y}</a> turns your ZIP code into seed-starting and planting dates.</p>
 <h2>Why odds, not one date</h2>
 <p>A single "last frost date" hides how much it moves. In Denver, for example, the typical last frost is ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[1] || '05-01')}, but 1 year in 10 it is after ${F.mdLong(d.cities.find((c) => c.name === 'Denver')?.stationRec.lst32[0] || '05-01')}. Every result here shows the typical date and the late and early years, so you can choose how much risk to take. <a href="/guides/frost-date-probabilities/">What the odds mean</a>.</p>
 <h2>Big cities</h2>

@@ -1,7 +1,7 @@
 // ZIP lookup. Loads /data/zip/<first 3 digits>.json and renders the same report the city pages use.
 // The full ZIP stays in the browser (kept after "#" in the address so it can be bookmarked).
 import * as F from './shared/frost.js';
-import { esc, report, zipChoices } from './shared/render.js';
+import { esc, report, tomatoAnswer, zipChoices } from './shared/render.js';
 import { STATES, findPlaces, letterOf, normName, parseQuery } from './shared/places.js';
 
 const tool = document.querySelector('[data-tool="zip"]');
@@ -10,6 +10,8 @@ if (tool) {
   const input = tool.querySelector('input');
   const out = tool.querySelector('#out');
   const springYear = Number(tool.dataset.springYear) || F.springYearFor(new Date());
+  const tomato = tool.dataset.crop === 'Tomato';
+  const topic = tomato ? 'Tomato dates' : 'Frost dates', cityTopic = tomato ? 'When to plant tomatoes' : 'Last frost';
   const cache = new Map();
 
   const say = (html) => { out.innerHTML = html; };
@@ -22,7 +24,9 @@ if (tool) {
     return cache.get(prefix);
   }
 
+  /** Tomato pages put the tomato dates first; other pages show the days left to the last frost. */
   function countdown(st) {
+    if (tomato) return `${tomatoAnswer(st, springYear)}<p>The frost record behind this:</p>`;
     const base = F.baseDate(st, springYear, 'p50');
     if (!base || F.kind(st) === 'occasional') return '';
     const days = F.daysUntil(base, new Date());
@@ -41,7 +45,7 @@ if (tool) {
       return;
     }
     if (!Array.isArray(rec)) {
-      say(`<h2>Frost dates near ZIP ${esc(zip)}</h2>${zipChoices(zip, rec, sh.stations)}`);
+      say(`<h2>${topic} near ZIP ${esc(zip)}</h2>${zipChoices(zip, rec, sh.stations)}`);
       const picked = out.querySelector('.picked');
       out.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
         out.querySelectorAll('.pick').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -56,7 +60,7 @@ if (tool) {
         return;
       }
       const st = sh.stations[id];
-      say(`<h2>Frost dates for ZIP ${esc(zip)}</h2>${countdown(st)}${report(st, { springYear, km, label: `the center of ZIP ${zip}`, h: 'h3' })}${cityLink(st)}`);
+      say(`<h2>${topic} for ZIP ${esc(zip)}</h2>${countdown(st)}${report(st, { springYear, km, label: `the center of ZIP ${zip}`, h: 'h3' })}${cityLink(st)}`);
     }
     if (history.replaceState) history.replaceState(null, '', `#${zip}`);
   }
@@ -82,7 +86,7 @@ if (tool) {
       return;
     }
     if (found.length === 1) {
-      say(`<h2>Last frost in ${esc(label(found[0]))}, ${springYear}</h2>${stateLink}<div class="picked"></div>`);
+      say(`<h2>${cityTopic} in ${esc(label(found[0]))}, ${springYear}</h2>${stateLink}<div class="picked"></div>`);
       show(found[0], out.querySelector('.picked'), 'h3');
       return;
     }
@@ -91,7 +95,7 @@ if (tool) {
     out.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
       out.querySelectorAll('.pick').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       show(found[Number(b.dataset.i)], picked, 'h3');
-      picked.insertAdjacentHTML('afterbegin', `<h3>Last frost in ${esc(b.textContent)}, ${springYear}</h3>`);
+      picked.insertAdjacentHTML('afterbegin', `<h3>${cityTopic} in ${esc(b.textContent)}, ${springYear}</h3>`);
       picked.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
   }

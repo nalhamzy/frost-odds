@@ -59,5 +59,5 @@ export default {
     ['When should I take the frost cover off?', 'The next morning, once the temperature has risen above freezing. Leaving it on in the sun can cook the plants, and the soil needs sun to store heat for the next night.'],
     ['Is it worth covering plants at 28 degrees?', 'Covers are typically no longer effective below about 28°F, according to Iowa State Extension. Pick ripe tender crops, move pots indoors, and rely on hardy crops such as kale and cabbage.'],
   ],
-  related: ['/guides/frost-vs-freeze/', '/last-frost-date/', '/guides/first-frost-date/'],
+  related: ['/when-to-plant-tomatoes/', '/guides/frost-vs-freeze/', '/last-frost-date/', '/guides/first-frost-date/'],
 };

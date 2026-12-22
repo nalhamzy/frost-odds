@@ -182,7 +182,7 @@ export function lastFrostPage(d, map) {
 ${legend}
 <p class="cap">Typical (median) last 32°F night, from NOAA's ${F.PERIOD} normals. Each square is about ${Math.round(CELL * 0.621371)} miles wide and shows the middle value of up to five nearby stations, so a valley or a hilltop can differ from its square. State lines are approximate. Alaska and Hawaii are in the table.</p>
 <h2>How spring ${Y} moves across the country</h2>
-<p>On ${F.fmtDay(apr15.t)}, the typical last frost is already past at ${apr15.typical}% of US stations, but the safer date is past at only ${apr15.safe}%. That gap is why tomatoes planted on the typical date need a cover ready.</p>
+<p>On ${F.fmtDay(apr15.t)}, the typical last frost is already past at ${apr15.typical}% of US stations, but the safer date is past at only ${apr15.safe}%. That gap is why tomatoes planted on the typical date need a cover ready: see <a href="/when-to-plant-tomatoes/">when to plant tomatoes</a>.</p>
 <div class="tw"><table><thead><tr><th scope="col">By this date in ${Y}</th><th scope="col">Typical last<br>frost is past</th><th scope="col">Safer date<br>is past</th></tr></thead><tbody>${rows.rows.map((r) => `<tr><th scope="row">${F.fmtDay(r.t)}</th><td>${r.typical}% of stations</td><td>${r.safe}%</td></tr>`).join('')}</tbody></table></div>
 <p class="cap">Share of the ${n(rows.count)} NOAA stations in the 50 states and DC where 32°F comes in at least half of years and dates are published. It counts stations, not land or people.</p>
 <h2>Last frost dates ${Y} by state</h2>

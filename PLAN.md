@@ -52,3 +52,12 @@ Search Console, 28 days to 12-19: 2 clicks, 280 impressions, average position 12
 - `/guides/frost-vs-freeze/` refreshed for "is 36 degrees freezing": why frost forms at 36°F (NWS La Crosse: ground up to 10°F colder than at 4–5 ft), WRCC freeze categories, NWS advisory criteria by office, SDSU crop groups. Title "Is 36 Degrees Freezing? Frost vs Freeze vs Hard Freeze".
 - `/guides/how-to-protect-plants-from-frost/` refreshed for "when to cover plants for frost": what to do at each forecast low, which plants need a cover, how to cover (CSU, UF/IFAS, Iowa State), when to take it off, and a city table with "keep covers handy until" (the 1-in-10 last 36°F date). Replaced a UF link that now redirects to a generic page. Title "When to Cover Plants for Frost (and How to Do It)".
 - Volumes: not measured this run (Keyword Planner stays with the main session).
+
+### 2026-12-22: tomato pages
+"When to plant tomatoes in <state>" is searched each spring, and the results are Extension pages plus thin content sites. Volumes not measured (Keyword Planner needs Chrome).
+- New `/when-to-plant-tomatoes/` (no year in the address): lookup, table of every state, what waiting for the safer date buys, and where the frost rule fails (Houston).
+- New `/when-to-plant-tomatoes/ohio/` and `/texas/`. Not 50 pages: a page that only swaps the state name is a doorway page. A state is added only when it has published local dates to check against NOAA. Decide on more after these two have been in Google for about 6 weeks.
+- Ohio: OSU says both mid-May and May 20; NOAA has 99 of 121 stations at 1-in-10 odds or less by May 15 and 117 by May 20. North and central Ohio share a median date; the lake shore is the real difference.
+- Texas: Houston's county chart is a month later than the frost rule, Lubbock's agrees with it. Lubbock's calendar gives two different times for the second crop (July 9-24 on the card, August on the chart); the page says so.
+- Links to the tomato pages from home, `/last-frost-date/`, state pages, city pages and two guides.
+- Sources were read as PDFs/pages on 2026-12-22; the URLs are in `SRC` in `src/tomatoes.mjs`.

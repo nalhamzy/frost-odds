@@ -12,6 +12,7 @@ import { CSS } from './layout.mjs';
 import { loadData } from './data.mjs';
 import { guidePage, guideProblems, guidesHub, loadGuides } from './guides.mjs';
 import { lastFrostPage, mapSvg } from './last-frost.mjs';
+import { tomatoPages } from './tomatoes.mjs';
 import * as P from './pages.mjs';
 import * as F from './shared/frost.js';
 import { letterOf } from './shared/places.js';
@@ -32,13 +33,13 @@ export async function build({ out = path.join(ROOT, 'dist'), quiet = false } = {
   for (const g of all) for (const e of guideProblems(g)) problems.push(`guide ${g.file}: ${e}`);
   const guides = all.filter((g) => g.published <= today && !guideProblems(g).length);
 
-  const titles = new Map([['/last-frost-date/', [`Last frost date ${SPRING_YEAR}`, 'US map, every state, and a city or ZIP search']], ['/', ['ZIP lookup', 'Frost dates for any ZIP code']], ['/frost-dates/', ['Frost dates by state', 'Every city with its own page']], ['/how-we-get-the-dates/', ['How we get the dates', 'NOAA 1991–2020 normals, station matching']]]);
+  const titles = new Map([['/when-to-plant-tomatoes/', ['When to plant tomatoes', `${SPRING_YEAR} dates by ZIP code and state`]], ['/last-frost-date/', [`Last frost date ${SPRING_YEAR}`, 'US map, every state, and a city or ZIP search']], ['/', ['ZIP lookup', 'Frost dates for any ZIP code']], ['/frost-dates/', ['Frost dates by state', 'Every city with its own page']], ['/how-we-get-the-dates/', ['How we get the dates', 'NOAA 1991–2020 normals, station matching']]]);
   for (const g of guides) titles.set(`/guides/${g.slug}/`, [g.h1, g.card || '']);
   const titleOf = (href) => { const t = titles.get(href); if (!t) problems.push(`related link ${href} has no page`); return t || [href, '']; };
 
   const map = mapSvg(d);
   const pages = [
-    P.homePage(d, guides), lastFrostPage(d, map), P.statesHub(d.states),
+    P.homePage(d, guides), lastFrostPage(d, map), ...tomatoPages(d), P.statesHub(d.states),
     ...d.states.filter((s) => s.cities.length).map((s) => P.statePage(s)),
     ...d.cities.map((c) => P.cityPage(c, d)),
     guidesHub(guides), ...guides.map((g) => guidePage(g, d, titleOf)),

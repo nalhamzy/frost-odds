@@ -25,6 +25,7 @@ The build refuses to finish if a title is over 60 characters, a description over
 | `/frost-dates/` | States hub with the ZIP lookup |
 | `/frost-dates/<state>/` | 51 state pages (50 + DC): every city with its typical last and first frost and season length, the state's earliest and latest station |
 | `/frost-dates/<state>/<city>/` | 1,170 city pages: answer box, station + ID + distance + years used, odds table (36/32/28°F), how frost varies around the city (other NOAA stations within 25 miles, with height and the difference in days; the city's place in its state), one seed calendar from the median date with the safer 10% date in its last column, a shorter "planting around frost" table where frost comes in under half of years, FAQ with the page's own numbers, nearby cities. JSON-LD: Dataset, FAQPage, BreadcrumbList |
+| `/when-to-plant-tomatoes/`, `.../ohio/`, `.../texas/` | Tomato dates: ZIP or city lookup that answers for tomatoes first, a table of every state, and a page for a state ONLY where it has its own published planting advice to compare with the frost records. Code in `src/tomatoes.mjs`; add a state in `STATE_PAGES` |
 | `/guides/<slug>/` | 8 guides (`src/guides/*.mjs`), tables built from the station data |
 | `/how-we-get-the-dates/` | Source, rules, limits; Dataset JSON-LD |
 | `/about/`, `/privacy/` | Hand-written |
