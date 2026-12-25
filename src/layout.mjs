@@ -45,7 +45,7 @@ code{word-break:break-all;font-size:.9em}
 .tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
 thead th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom}
-td{white-space:nowrap}table.cal td{white-space:normal;min-width:5.2em}table.near th[scope=row]{min-width:8.5em}table.txt td{white-space:normal}
+td{white-space:nowrap}table.cal td{white-space:normal;min-width:5.2em}table.near th[scope=row]{min-width:8.5em}table.txt td{white-space:normal}table.stick th:first-child{position:sticky;left:0;background:var(--bg);box-shadow:-10px 0 0 var(--bg);max-width:7em}
 td small,th small{color:var(--mut);font-weight:400}
 .cap{font-size:13px;color:var(--mut);margin:-2px 0 12px}
 .list{padding-left:20px}.list li{margin:5px 0}
@@ -59,7 +59,7 @@ td small,th small{color:var(--mut);font-weight:400}
 footer{max-width:840px;margin:0 auto;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 footer a{color:var(--mut)}
 @media (max-width:420px){.kv span{flex-basis:100%}h1{font-size:26px}}
-@media print{header.top,footer,nav,.buy,.disc,.tool form{display:none!important}body{background:#fff;color:#000}}
+@media print{header.top,footer,nav,.buy,.disc,.tool form{display:none!important}body{background:#fff;color:#000}.tw{overflow:visible}.tw table{font-size:8pt}.tw td,.tw th{padding:2px 4px}}
 `;
 
 export const BRAND_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a6b4c"/><g stroke="#dff1fb" stroke-width="2.2" stroke-linecap="round"><path d="M16 4v13M10.4 7.2l11.2 6.5M21.6 7.2 10.4 13.7"/></g><path d="M16 28c0-5 0-7 0-9" stroke="#b9e59a" stroke-width="2.4" stroke-linecap="round"/><path d="M16 22c-4 0-6-2-6.5-5 3.5 0 6 1.5 6.5 5zM16 21c3.5 0 5.6-1.8 6-4.6-3.2 0-5.5 1.4-6 4.6z" fill="#b9e59a"/></svg>';

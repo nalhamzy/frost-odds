@@ -61,3 +61,9 @@ Search Console, 28 days to 12-19: 2 clicks, 280 impressions, average position 12
 - Texas: Houston's county chart is a month later than the frost rule, Lubbock's agrees with it. Lubbock's calendar gives two different times for the second crop (July 9-24 on the card, August on the chart); the page says so.
 - Links to the tomato pages from home, `/last-frost-date/`, state pages, city pages and two guides.
 - Sources were read as PDFs/pages on 2026-12-22; the URLs are in `SRC` in `src/tomatoes.mjs`.
+
+### 2026-12-25: seed-starting chart by date (published 2026-12-25 on the owner's yes in TECH main)
+People type "when to start seeds indoors chart", "seeds to start in january zone 7", "seed starting calendar zone 6" (Google suggestions, US). The guide only gave weeks, and dates for one city. Google Trends (US web): this search peaks in February and doubled from November to December.
+- `/guides/when-to-start-seeds-indoors/` now has a 2027 chart: 21 crops by six last-frost dates (March 15 to June 1), what to start from December to April, and why the chart uses frost dates and not zones. Same address, new title.
+- No page per zone: we have no zone data, and a zone does not set a frost date.
+- Growth plan and video briefs: `IdealIntelligenceMobileApps/ops/growth/web-sites/2026-12-25-frost-odds.md`.
