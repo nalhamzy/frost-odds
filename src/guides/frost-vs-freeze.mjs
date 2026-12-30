@@ -4,13 +4,17 @@ const SDSU = 'https://extension.sdstate.edu/frost-and-freeze-impacts-plants';
 const SDSU_VEG = 'https://extension.sdstate.edu/fall-frost-tolerance-common-vegetables';
 const NWS_ARX = 'https://www.weather.gov/arx/why_frost';
 
+// Freezing or not is arithmetic from 32°F; the plant column uses the same groups as the tables below it (WRCC, SDSU).
+const PLANTS = (f) => (f >= 33 ? 'Frost possible on clear, calm nights: cover tender plants' : f >= 29 ? 'Light freeze: kills or badly hurts tender plants' : 'Hard freeze: damages most plants');
+const away = (f) => (f === 32 ? 'Yes, this is the freezing point' : f > 32 ? `No, ${f - 32} ${f === 33 ? 'degree' : 'degrees'} above` : `Yes, ${32 - f} ${f === 31 ? 'degree' : 'degrees'} below`);
+
 export default {
   slug: 'frost-vs-freeze',
   order: 6,
   published: '2026-12-16',
-  updated: '2026-12-21',
+  updated: '2026-12-30',
   title: 'Is 36 Degrees Freezing? Frost vs Freeze vs Hard Freeze',
-  description: 'No, 36°F is above freezing, but frost can still form on plants. What frost, freeze (32°F) and hard freeze (28°F) mean, and which plants each one hurts.',
+  description: 'No: water freezes at 32°F, though frost can form on plants at 33 to 36°F. A chart from 28 to 36 degrees: is it freezing, and does it hurt your plants?',
   h1: 'Is 36°F freezing? Frost vs freeze vs hard freeze',
   card: '36°F, 32°F and 28°F: what each does to plants',
   lede: 'No. Water freezes at 32°F, and 36°F is 4 degrees above it. But a night with a low of 36°F can still put frost on your plants, because the leaves can be colder than the thermometer.',
@@ -19,7 +23,11 @@ export default {
     const g3632 = median(ev.map((s) => gapDays(s.lst32[1], s.lst36[1])));
     const g3228 = median(ev.map((s) => gapDays(s.lst28[1], s.lst32[1])));
     const ex = bigCities(d, 30).filter((c) => c.stationRec.lst36 && c.stationRec.lst28).slice(0, 8);
-    return `<h2>Why frost forms at 36°F</h2>
+    return `<h2>Is it freezing? 28°F to 36°F, degree by degree</h2>
+<div class="tw"><table class="txt"><thead><tr><th scope="col">Air</th><th scope="col">Is it freezing?</th><th scope="col">For your plants</th></tr></thead><tbody>
+${[36, 35, 34, 33, 32, 31, 30, 29, 28].map((f) => `<tr><th scope="row">${f}°F (${((f - 32) * 5 / 9).toFixed(1).replace('-', '−').replace('−0.0', '0.0')}°C)</th><td>${away(f)}</td><td>${PLANTS(f)}</td></tr>`).join('\n')}</tbody></table></div>
+<p class="cap">Freezing means the point where plain water turns to ice: 32°F, or 0°C. Sources for the plant column are in the next two sections.</p>
+<h2>Why frost forms at 36°F</h2>
 <p>The low in a forecast is the air temperature about 5 feet above the ground, where weather stations keep their thermometers. On a clear, calm night the ground and leaves lose heat to the open sky, and the air touching them cools faster than the air above. The National Weather Service office in La Crosse notes that ground-level temperatures <q>can be up to 10 degrees cooler</q> than at 4 to 5 feet, so the air can read 36°F while the surface is 30°F or colder (<a href="${NWS_ARX}" rel="noopener">NWS La Crosse</a>).</p>
 <p>When the leaf surface reaches 32°F and the air next to it reaches its dew point, ice crystals form: that is frost. South Dakota State University Extension loosely puts frost nights at air temperatures of 33 to 36°F (<a href="${SDSU}" rel="noopener">SDSU Extension</a>).</p>
 <ul class="list"><li><b>Clear and calm, 36°F:</b> frost on plants is likely. Treat it like a frost night.</li>
@@ -55,6 +63,8 @@ export default {
   },
   faq: [
     ['Is 36 degrees freezing?', 'No. Water freezes at 32°F. But on a clear, calm night with a low of 36°F, leaves and grass can fall below 32°F and frost can form on them, so tender plants need a cover.'],
+    ['Is 33 or 34 degrees freezing?', 'No. 33°F is 1 degree above freezing and 34°F is 2 degrees above, so water in the open air does not freeze. Frost can still form on leaves and grass on a clear, calm night.'],
+    ['Is 30 degrees freezing?', 'Yes. 30°F is 2 degrees below the freezing point of 32°F, or about −1°C. Gardeners call it a light freeze: it kills or badly hurts tender plants such as tomatoes, peppers and basil.'],
     ['Will 36 degrees kill my plants?', 'Usually not hardy ones. Tender plants such as tomatoes, peppers, basil and squash can be damaged if frost forms on them, which is most likely on clear, calm nights and in low spots.'],
     ['Can you have frost above 32 degrees?', 'Yes. Thermometers sit about 5 feet up. On clear, calm nights the ground and leaves can be up to 10 degrees colder than that, according to the National Weather Service.'],
     ['What is a hard freeze?', 'Usually a low of 28°F or colder. It damages most plants that are still growing. Some National Weather Service offices use a lower number, such as 25°F. NOAA\'s normals give dates for 28°F, and our city pages show them.'],
