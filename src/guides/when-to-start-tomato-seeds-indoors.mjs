@@ -28,7 +28,9 @@ function stateTable(rows) {
 /** States grouped by the month their tomato window opens. */
 function byMonth(rows) {
   const names = ['January', 'February', 'March', 'April'];
-  return `<ul class="list">${names.map((m, i) => {
+  const before = rows.filter((x) => x.typical.tomato.indoor[0].getUTCFullYear() < Y);
+  const late = before.length ? `<li><b>Late December</b>: ${before.map((x) => esc(x.s.name)).join(', ')}</li>` : '';
+  return `<ul class="list">${late}${names.map((m, i) => {
     const hit = rows.filter((x) => { const t = x.typical.tomato.indoor[0]; return t.getUTCFullYear() === Y && t.getUTCMonth() === i; });
     return hit.length ? `<li><b>${m}</b>: ${hit.map((x) => esc(x.s.name)).join(', ')}</li>` : '';
   }).filter(Boolean).join('')}</ul>`;
