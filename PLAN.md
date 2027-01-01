@@ -67,3 +67,12 @@ People type "when to start seeds indoors chart", "seeds to start in january zone
 - `/guides/when-to-start-seeds-indoors/` now has a 2027 chart: 21 crops by six last-frost dates (March 15 to June 1), what to start from December to April, and why the chart uses frost dates and not zones. Same address, new title.
 - No page per zone: we have no zone data, and a zone does not set a frost date.
 - Growth plan and video briefs: `IdealIntelligenceMobileApps/ops/growth/web-sites/2026-12-25-frost-odds.md`.
+
+### 2027-01-01: the date in the search result, and two January pages
+Search Console, 28 days: "last frost date 2027" and its forms about 190 impressions at positions 4 to 7, 1 click. Google shows the home page and city pages; `/last-frost-date/` is still unknown to it.
+- Why no clicks (our reading, not proven): no title or home snippet showed a date, and the home title said "Frost Dates 2027", not "Last Frost Date 2027".
+- Two jobs for two pages now. Home owns "last frost date 2027 by ZIP code" (Google already shows it); `/last-frost-date/` owns "by state", the map and the city lookup. This replaces the 2026-12-21 choice to make `/last-frost-date/` the ZIP page too.
+- City titles carry the date ("Typically May 4"). State pages open with the state's typical date, safer date and first frost, and link to their own row on `/last-frost-date/` (`#ohio`). City lists show the safer date under the typical one; the big-city table on the home page moved up under the ZIP box.
+- New `/guides/what-to-plant-in-january-and-february/` (1K–10K for each month, worldwide) and `/guides/when-to-start-tomato-seeds-indoors/` (1K–10K; also peppers, 100–1K). The seed chart stays the page for "when to start seeds indoors"; it has no outdoor jobs and no dates by state, which is what these two add.
+- Outdoor jobs in the January and February page list hardy crops only: the frost rule alone would put tomatoes out in February in the South, a month before the county chart says (see Houston, 2026-12-22).
+- Sources read 2027-01-01: UNH, Oregon State, New Mexico State, UC Master Gardeners of Santa Clara County, UF/IFAS, University of Illinois Extension.

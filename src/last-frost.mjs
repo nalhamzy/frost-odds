@@ -46,10 +46,10 @@ function stateTable(d) {
       const c = s.cities[0], st = c && c.stationRec;
       const txt = !r.usable && st && frosty(st) ? `No station of its own. <a href="${c.path}">${esc(c.name)}</a> uses ${esc(st.name)}: typical ${F.mdShort(st.lst32[1])}, safer ${F.mdShort(st.lst32[0])}`
         : `Regular frost at only ${r.dated} of ${r.usable} stations; at the rest most years have none`;
-      return `<tr><th scope="row">${name}</th><td colspan="3" style="white-space:normal">${txt}</td></tr>`;
+      return `<tr id="${s.slug}"><th scope="row">${name}</th><td colspan="3" style="white-space:normal">${txt}</td></tr>`;
     }
     const part = r.dated < r.usable * 0.9 ? `<br><small>${r.dated} of ${r.usable} stations</small>` : '';
-    return `<tr><th scope="row">${name}${part}</th><td>${short(r.mid)}</td><td>${short(r.safe)}</td><td>${short(r.from)} – ${short(r.to)}${r.few ? `<br><small>all ${r.dated} stations</small>` : ''}</td></tr>`;
+    return `<tr id="${s.slug}"><th scope="row">${name}${part}</th><td>${short(r.mid)}</td><td>${short(r.safe)}</td><td>${short(r.from)} – ${short(r.to)}${r.few ? `<br><small>all ${r.dated} stations</small>` : ''}</td></tr>`;
   }).join('');
   return `<div class="tw"><table class="states"><thead><tr><th scope="col">State</th><th scope="col">Typical<br>last frost</th><th scope="col">Safer<br>date</th><th scope="col">Typical dates,<br>8 in 10 stations</th></tr></thead><tbody>${rows}</tbody></table></div>
 <p class="cap">"Typical" is the state's middle station: half of its NOAA stations have an earlier median last 32°F night, half a later one. The safer date is the middle one of the stations' 1-in-10 dates. The last column leaves out the earliest and latest tenth of stations. Where a station count is shown, the other stations have frost in under half of years, or in any month of the year, and are left out. Stations are not spread evenly, so use your own ZIP or city for planting.</p>`;
@@ -154,11 +154,12 @@ export function mapSvg(d) {
 // ---------------------------------------------------------------- the page
 export function lastFrostPage(d, map) {
   const path = '/last-frost-date/';
-  const title = `Last Frost Date ${Y} by ZIP Code, City and State + Map`;
+  const title = `Last Frost Date ${Y} by State: US Map and City Lookup`;
   const rows = progress(d);
   const wide = d.states.map((s) => ({ s, r: stateRow(s) })).filter((x) => x.r.mid != null).sort((a, b) => (b.r.to - b.r.from) - (a.r.to - a.r.from))[0];
   const apr15 = rows.rows[3], may15 = rows.rows[5];
-  const description = `Last frost date ${Y} by ZIP code or city, with a US map and a table of every state. Typical and safer dates from ${n(rows.count)} NOAA stations.`;
+  const eg = ['OH', 'TX', 'NY'].map((st) => { const s = d.stateOf(st); return `${s.name} ${F.fmtLong(new Date(stateRow(s).mid * DAY))}`; }).join(', ');
+  const description = `Last frost date ${Y} for every state, with a US map. Typical: ${eg}. Safer dates and city lookup, from NOAA data.`;
   const look = OUTLOOK[Y];
   const trail = [['/', 'Home'], [null, `Last frost date ${Y}`]];
   const faq = [
@@ -170,8 +171,8 @@ export function lastFrostPage(d, map) {
   const legend = `<ul class="key">${map.classes.map((c) => `<li><i class="${c.id}"></i>${esc(c.label)}</li>`).join('')}</ul>`;
   const keyCss = `<style>.key{list-style:none;padding:0;margin:6px 0 12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.key li{display:flex;align-items:center;gap:6px}.key i{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}${map.classes.map((c) => `.key .${c.id}{background:${c.l}}`).join('')}@media (prefers-color-scheme:dark){${map.classes.map((c) => `.key .${c.id}{background:${c.k}}`).join('')}}.states td,.states th{padding:7px 5px}.tool input.wide{width:100%;letter-spacing:0}.tool form>div{flex:1 1 220px;max-width:22em}</style>`;
   const body = `${keyCss}${crumbs(trail)}
-<h1>Last frost date ${Y} by ZIP code, city and state</h1>
-<p class="lead">The exact night of your last frost in ${Y} cannot be known yet. The odds can. Type your ZIP code or city to get two dates to plan with: the typical one, and a safer one that only 1 year in 10 goes past.</p>
+<h1>Last frost date ${Y} by state and city, with a US map</h1>
+<p class="lead">The exact night of your last frost in ${Y} cannot be known yet. The odds can. Type your city or ZIP code to get two dates to plan with: the typical one, and a safer one that only 1 year in 10 goes past. Or go to the <a href="#states">dates for every state</a>.</p>
 <div class="tool" data-tool="zip" data-cities="1" data-spring-year="${Y}">
 <form data-zip-form novalidate><div><label for="zip">ZIP code or city</label><input class="wide" id="zip" name="zip" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60" placeholder="e.g. 80202 or Portland, OR" required></div><button class="btn" type="submit">Show my ${Y} dates</button></form>
 <div id="out" aria-live="polite"></div>
@@ -185,7 +186,7 @@ ${legend}
 <p>On ${F.fmtDay(apr15.t)}, the typical last frost is already past at ${apr15.typical}% of US stations, but the safer date is past at only ${apr15.safe}%. That gap is why tomatoes planted on the typical date need a cover ready: see <a href="/when-to-plant-tomatoes/">when to plant tomatoes</a>.</p>
 <div class="tw"><table><thead><tr><th scope="col">By this date in ${Y}</th><th scope="col">Typical last<br>frost is past</th><th scope="col">Safer date<br>is past</th></tr></thead><tbody>${rows.rows.map((r) => `<tr><th scope="row">${F.fmtDay(r.t)}</th><td>${r.typical}% of stations</td><td>${r.safe}%</td></tr>`).join('')}</tbody></table></div>
 <p class="cap">Share of the ${n(rows.count)} NOAA stations in the 50 states and DC where 32°F comes in at least half of years and dates are published. It counts stations, not land or people.</p>
-<h2>Last frost dates ${Y} by state</h2>
+<h2 id="states">Last frost dates ${Y} by state</h2>
 <p>Pick a state for its cities. The range matters more than the middle: in ${esc(wide.s.name)} the typical date runs from ${short(wide.r.from)} at low stations to ${short(wide.r.to)} at high ones.</p>
 ${stateTable(d)}
 <h2>What can be known about spring ${Y}</h2>
@@ -197,7 +198,7 @@ ${look.html}
 <p>We do not move any date on this site for it. A warm three-month average still leaves room for one freezing night, and a cool one does not guarantee a late frost. Source: <a href="${look.url}" rel="noopener">NOAA Climate Prediction Center discussion</a>; NOAA's next update is due ${look.next}.</p>` : ''}
 ${faqHtml(faq)}
 <h2>Next</h2>
-${cards([['/guides/when-to-start-seeds-indoors/', 'When to start seeds indoors', 'Count back from your last frost, crop by crop'], ['/guides/last-frost-date/', 'How a last frost date is worked out', 'And why frost date charts disagree'], ['/guides/how-to-protect-plants-from-frost/', 'When to cover plants for frost', 'The temperatures each crop can take'], ['/frost-dates/', 'Frost dates by state', `${n(d.cities.length)} city pages with odds and a calendar`]])}`;
+${cards([['/guides/when-to-start-seeds-indoors/', 'When to start seeds indoors', 'Count back from your last frost, crop by crop'], ['/guides/what-to-plant-in-january-and-february/', 'What to plant in January and February', 'Indoors and out, by your last frost date'], ['/guides/last-frost-date/', 'How a last frost date is worked out', 'And why frost date charts disagree'], ['/guides/how-to-protect-plants-from-frost/', 'When to cover plants for frost', 'The temperatures each crop can take'], ['/frost-dates/', 'Frost dates by state', `${n(d.cities.length)} city pages with odds and a calendar`]])}`;
   const dataset = {
     '@type': 'Dataset', name: `Typical and 1-in-10 last spring frost dates by US state (NOAA ${F.PERIOD} normals)`,
     description: `Median and 10 percent probability last 32 °F dates by state and the share of US stations past them by date in spring ${Y}, derived from ${rows.count} stations in the NOAA NCEI U.S. Climate Normals ${F.PERIOD}.`,

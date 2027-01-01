@@ -32,7 +32,7 @@ export default {
   slug: 'when-to-start-seeds-indoors',
   order: 5,
   published: '2026-12-16',
-  updated: '2026-12-25',
+  updated: '2027-01-01',
   title: `When to Start Seeds Indoors: ${SPRING_YEAR} Seed Starting Chart`,
   description: `Seed starting chart for ${SPRING_YEAR}: sowing dates for 21 crops by your last frost date, which seeds to start in January, February and March, and a ZIP lookup.`,
   h1: 'When to start seeds indoors',
@@ -49,6 +49,7 @@ ${dateChart(d)}
 <h2>Which seeds to start in January, February, March and April</h2>
 <p>Each crop is listed in the month its sowing window opens. January is early for most gardens: with a last frost around May 1 only onions, leeks and parsley are due, at the very end of the month, and with a last frost in mid-May or later nothing is. Seeds started too soon outgrow their pots before it is safe outside.</p>
 ${monthChart()}
+<p>For outdoor sowing in those two months as well, see <a href="/guides/what-to-plant-in-january-and-february/">what to plant in January and February</a>.</p>
 <h2>Seed starting by zone: why this chart uses frost dates</h2>
 <p>Many charts are sorted by planting zone (zone 5, 6, 7). A zone comes from the coldest winter night, so it says which perennials survive, not when spring frost ends. Two gardens in one zone can have last frosts weeks apart. If you only know your zone, enter your ZIP above to get the date, then use the column for it. <a href="/guides/what-planting-zone-am-i-in/">Zones and frost dates compared</a>.</p>
 <h2>The rule</h2>
@@ -68,8 +69,8 @@ ${monthChart()}
   faq: [
     ['What seeds should I start in January?', 'It depends on your last frost. Around May 1: onions, leeks and parsley, in the last days of January. Around April 15: those three from early January, then celery and spinach. Around April 1: also broccoli, cabbage, kale and lettuce. In mid-March: tomatoes, peppers and eggplant too. With a last frost in mid-May or later, nothing needs a January start.'],
     ['How many weeks before the last frost do I start tomatoes?', 'Tomatoes take 6 to 8 weeks from seed to transplant and go out 1 to 2 weeks after the last frost. Timed for the first planting-out day, that means sowing them 5 to 7 weeks before your last frost date.'],
-    ['When do I start peppers indoors?', 'Peppers take 8 to 10 weeks from seed and go out about 2 weeks after the last frost, so sow them 6 to 8 weeks before your last frost date.'],
+    ['When do I start peppers indoors?', 'Peppers take 8 to 10 weeks from seed and go out about 2 weeks after the last frost, so sow them 6 to 8 weeks before your last frost date. <a href="/guides/when-to-start-tomato-seeds-indoors/">Tomato and pepper dates by state</a>.'],
     ['Which seeds should not be started indoors?', 'Root crops such as carrots, beets, radishes and parsnips, plus peas, beans and sweet corn: the extension chart has them sown straight into the garden.'],
   ],
-  related: ['/when-to-plant-tomatoes/', '/last-frost-date/', '/guides/frost-date-probabilities/', '/guides/how-to-protect-plants-from-frost/'],
+  related: ['/when-to-plant-tomatoes/', '/guides/when-to-start-tomato-seeds-indoors/', '/guides/what-to-plant-in-january-and-february/', '/last-frost-date/', '/guides/frost-date-probabilities/', '/guides/how-to-protect-plants-from-frost/'],
 };

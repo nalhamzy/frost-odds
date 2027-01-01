@@ -149,4 +149,23 @@ test('privacy page is truthful about analytics and the ZIP', () => {
   assert.ok(!/no (tracking|analytics|cookies)/i.test(h));
 });
 
+test('last-frost searches: the date is in every dated city title, and the year is in the h1', () => {
+  for (const c of result.d.cities) {
+    if (!['every', 'most'].includes(F.kind(c.stationRec))) continue;
+    const pg = result.pages.find((p) => p.path === c.path), on = F.mdShort(c.stationRec.lst32[1]);
+    assert.ok(pg.title.endsWith(` ${on}`) && pg.title.includes(`Last Frost`) && /Typically|About/.test(pg.title), pg.title);
+    assert.ok(pg.description.includes(F.mdLong(c.stationRec.lst32[1])), pg.path);
+  }
+});
+
+test('state links to /last-frost-date/ land on that state\'s row', () => {
+  const target = html('/last-frost-date/');
+  for (const s of result.d.states.filter((x) => x.cities.length)) {
+    assert.ok(target.includes(`<tr id="${s.slug}">`), s.name);
+    assert.ok(html(s.path).includes('href="/last-frost-date/'), s.name);
+  }
+  assert.ok(html('/frost-dates/ohio/').includes('href="/last-frost-date/#ohio"'));
+  assert.ok(target.includes('id="states"'));
+});
+
 test.after(() => fs.rmSync(out, { recursive: true, force: true }));
